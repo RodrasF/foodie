@@ -1,11 +1,35 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useRef, useState, type ComponentRef } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+} from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { radius, spacing } from '@/theme';
 import { formatRating } from '@/utils/format';
 
-const HALF_STAR_STEPS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
+const STARS = [1, 2, 3, 4, 5] as const;
+
+export function ratingFromPosition(x: number, width: number): number {
+  if (width <= 0) {
+    return 0.5;
+  }
+  const ratio = Math.max(0, Math.min(1, x / width));
+  const halfSteps = Math.max(1, Math.min(10, Math.ceil(ratio * 10)));
+  return halfSteps / 2;
+}
+
+export function nextRatingOnStarTap(current: number, star: number): number {
+  if (current === star) {
+    return Math.max(0.5, star - 0.5);
+  }
+  return star;
+}
 
 export function RatingPicker({
   value,
@@ -17,6 +41,45 @@ export function RatingPicker({
   label?: string;
 }) {
   const { colors } = useAppTheme();
+  const [rowWidth, setRowWidth] = useState(0);
+  const [rowPageX, setRowPageX] = useState(0);
+  const containerRef = useRef<ComponentRef<typeof View>>(null);
+  const dragStartXRef = useRef<number | null>(null);
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    setRowWidth(event.nativeEvent.layout.width);
+    containerRef.current?.measureInWindow((x, _y, width) => {
+      setRowPageX(x);
+      if (width > 0) {
+        setRowWidth(width);
+      }
+    });
+  };
+
+  const handleTouchStart = (event: GestureResponderEvent) => {
+    dragStartXRef.current = event.nativeEvent.pageX;
+    containerRef.current?.measureInWindow((x, _y, width) => {
+      setRowPageX(x);
+      if (width > 0) {
+        setRowWidth(width);
+      }
+    });
+  };
+
+  const handleMoveShouldSetResponder = (event: GestureResponderEvent) => {
+    if (dragStartXRef.current === null) {
+      return false;
+    }
+    return Math.abs(event.nativeEvent.pageX - dragStartXRef.current) > 8;
+  };
+
+  const handleResponderMove = (event: GestureResponderEvent) => {
+    if (rowWidth <= 0) {
+      return;
+    }
+    const relativeX = event.nativeEvent.pageX - rowPageX;
+    onChange(ratingFromPosition(relativeX, rowWidth));
+  };
 
   return (
     <View style={styles.container}>
@@ -28,69 +91,82 @@ export function RatingPicker({
           {formatRating(value)} / 5.0
         </ThemedText>
       </View>
-      <View style={styles.grid}>
-        {HALF_STAR_STEPS.map((step) => {
-          const selected = value === step;
+
+      <View
+        ref={containerRef}
+        onLayout={handleLayout}
+        onTouchStart={handleTouchStart}
+        onMoveShouldSetResponder={handleMoveShouldSetResponder}
+        onResponderMove={handleResponderMove}
+        style={[
+          styles.starRow,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.divider,
+          },
+        ]}
+      >
+        {STARS.map((star) => {
+          const iconName: 'star' | 'star-half' | 'star-border' =
+            value >= star
+              ? 'star'
+              : value >= star - 0.5
+                ? 'star-half'
+                : 'star-border';
+          const filled = value >= star - 0.5;
+
           return (
             <Pressable
-              key={step}
-              accessibilityRole="radio"
-              accessibilityLabel={`${label} ${formatRating(step)}`}
-              accessibilityState={{ selected }}
-              onPress={() => onChange(step)}
+              key={star}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} ${star} ${star === 1 ? 'star' : 'stars'}`}
+              accessibilityHint="Tap again to toggle half star, or drag across stars"
+              onPress={() => onChange(nextRatingOnStarTap(value, star))}
               style={({ pressed }) => [
-                styles.stepButton,
-                {
-                  backgroundColor: selected
-                    ? colors.chipActiveBackground
-                    : colors.surface,
-                  borderColor: selected
-                    ? colors.chipActiveBackground
-                    : colors.divider,
-                  opacity: pressed ? 0.75 : 1,
-                },
+                styles.starTouch,
+                { opacity: pressed ? 0.65 : 1 },
               ]}
             >
-              <ThemedText
-                variant="caption"
-                tone={selected ? 'accentForeground' : 'muted'}
-                style={styles.stepText}
-              >
-                {formatRating(step)}
-              </ThemedText>
+              <MaterialIcons
+                name={iconName}
+                size={32}
+                color={filled ? colors.rating : colors.inkFaint}
+              />
             </Pressable>
           );
         })}
       </View>
+
+      <ThemedText variant="caption" tone="faint">
+        Drag across stars or tap a selected star again for .5
+      </ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.sm,
+    gap: 6,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  grid: {
+  starRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  stepButton: {
-    width: '18.5%',
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    height: 52,
     borderWidth: 1,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+  },
+  starTouch: {
+    flex: 1,
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  stepText: {
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
   },
 });
