@@ -11,6 +11,7 @@ on:
       - '.github/dependabot.yml'
       - '.github/workflows/pages.yml'
       - '.github/workflows/security.yml'
+      - 'socket.yml'
   workflow_dispatch:
 
 permissions:
