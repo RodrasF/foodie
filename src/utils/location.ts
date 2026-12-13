@@ -1,10 +1,36 @@
 import * as Location from 'expo-location';
 
-export interface ResolvedLocation {
+export interface LocationCoordinates {
   latitude: number;
   longitude: number;
+}
+
+export interface ResolvedLocation extends LocationCoordinates {
   address: string | null;
   city: string | null;
+}
+
+/**
+ * Returns the device's last known coordinates ONLY if foreground location
+ * permission has already been granted. Never prompts the user.
+ */
+export async function getOptionalLocationBias(): Promise<LocationCoordinates | null> {
+  try {
+    const permission = await Location.getForegroundPermissionsAsync();
+    if (permission.status !== 'granted') {
+      return null;
+    }
+    const lastKnown = await Location.getLastKnownPositionAsync();
+    if (!lastKnown) {
+      return null;
+    }
+    return {
+      latitude: lastKnown.coords.latitude,
+      longitude: lastKnown.coords.longitude,
+    };
+  } catch {
+    return null;
+  }
 }
 
 interface NominatimResponse {

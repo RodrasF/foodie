@@ -12,7 +12,7 @@ A minimalist, local-first Android app built with React Native, Expo, and TypeScr
 
 - **Local-first storage:** All reviews, places, categories, order sources, and resized photos stay 100% on-device using SQLite (`expo-sqlite`) and local filesystem storage.
 - **2-level Category hierarchy & dynamic fields:** Pre-seeded Place (`Restaurant`, `Bar` + sub-categories, `Cafe`) and Food/Drink (`Dish` + cuisines, `Beer`, `Wine`, `Coffee`, `Drink`, `Dessert`) categories with field inheritance and full customization in Settings.
-- **Independent & linked reviews:** Review venues and individual dishes/drinks independently, link plates to a specific venue visit, and track both delivery platforms (`Uber Eats`, `Glovo`, `Amazon`, `Online Store`) and specific online store websites.
+- **Independent & linked reviews:** Review venues and individual dishes/drinks independently, link plates to a specific venue visit, search places via free OpenStreetMap autocomplete (with custom place and online store fallback), and track both delivery platforms (`Uber Eats`, `Glovo`, `Amazon`, `Online Store`) and specific online store websites.
 - **Offline FTS5 search, filter & sort:** Full-text search across food name, category, parent category, place, website, order source, notes, and extra fields, paired with a hierarchical Filter & Sort sheet.
 - **Portable `.zip` Backup & Restore:** Export a single `.zip` archive containing versioned `backup.json` and all saved review photos, and restore via **Merge** or **Replace All** with automatic FTS5 index rebuild.
 - **Minimalist Light & Dark Mode:** Clean Alabaster (Light) and Obsidian (Dark) themes with System, Light, and Dark persistence.

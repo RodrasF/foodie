@@ -12,9 +12,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/empty-state';
+import { PlacePickerModal } from '@/components/place-picker-modal';
 import { RatingBadge } from '@/components/rating-badge';
 import { ThemedText } from '@/components/themed-text';
-import type { PlaceSummary } from '@/db';
+import type { CreatePlaceInput, PlaceSummary } from '@/db';
 import { useFoodieDb } from '@/db/database-provider';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { radius, spacing } from '@/theme';
@@ -32,14 +33,22 @@ export function PlacesScreen() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [places, setPlaces] = useState<PlaceSummary[]>([]);
+  const [allPlaces, setAllPlaces] = useState<PlaceSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [addPlaceOpen, setAddPlaceOpen] = useState(false);
 
   const loadPlaces = useCallback(async () => {
     try {
       setErrorMessage(null);
-      const list = await db.places.listSummaries({ search: searchQuery });
+      const [list, fullList] = await Promise.all([
+        db.places.listSummaries({ search: searchQuery }),
+        searchQuery.trim()
+          ? db.places.listSummaries()
+          : Promise.resolve<PlaceSummary[] | null>(null),
+      ]);
       setPlaces(list);
+      setAllPlaces(fullList ?? list);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Unable to load places',
@@ -48,6 +57,11 @@ export function PlacesScreen() {
       setLoading(false);
     }
   }, [db, searchQuery]);
+
+  const handleCreatePlace = async (input: CreatePlaceInput) => {
+    await db.places.create(input);
+    await loadPlaces();
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -118,7 +132,11 @@ export function PlacesScreen() {
             message={
               searchQuery.trim()
                 ? 'Try a different restaurant, bar, or online store name.'
-                : 'Restaurants, bars, cafes, and online stores linked to your reviews will be organized here.'
+                : 'Search for a restaurant, bar, cafe, or online store to start building your places list.'
+            }
+            actionLabel={searchQuery.trim() ? undefined : 'Add first place'}
+            onAction={
+              searchQuery.trim() ? undefined : () => setAddPlaceOpen(true)
             }
           />
         </View>
@@ -192,6 +210,34 @@ export function PlacesScreen() {
           }}
         />
       )}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add new place"
+        onPress={() => setAddPlaceOpen(true)}
+        style={({ pressed }) => [
+          styles.fab,
+          {
+            backgroundColor: colors.accent,
+            opacity: pressed ? 0.85 : 1,
+          },
+        ]}
+      >
+        <MaterialIcons name="add" size={26} color={colors.accentForeground} />
+      </Pressable>
+
+      <PlacePickerModal
+        visible={addPlaceOpen}
+        mode="create"
+        savedPlaces={allPlaces}
+        onClose={() => setAddPlaceOpen(false)}
+        onSelectSaved={(place) => {
+          if (place) {
+            router.push(`/place/${place.id}`);
+          }
+        }}
+        onCreatePlace={handleCreatePlace}
+      />
     </View>
   );
 }
@@ -240,7 +286,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: spacing.screen,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 96,
   },
   placeRow: {
     flexDirection: 'row',
@@ -267,5 +313,17 @@ const styles = StyleSheet.create({
   placeRight: {
     alignItems: 'flex-end',
     gap: 4,
+  },
+  fab: {
+    position: 'absolute',
+    right: spacing.screen,
+    bottom: spacing.lg,
+    width: 54,
+    height: 54,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
   },
 });
