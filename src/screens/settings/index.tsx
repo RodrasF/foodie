@@ -20,6 +20,7 @@ import {
   applyPickedBackupArchive,
   exportBackupZipToShare,
   pickBackupZipArchive,
+  saveBackupZipToDevice,
   type PickedBackupArchive,
 } from '@/utils/backup-zip';
 import { formatShortDate } from '@/utils/format';
@@ -36,26 +37,46 @@ export function SettingsScreen() {
   const router = useRouter();
   const db = useFoodieDb();
 
-  const [busyAction, setBusyAction] = useState<'export' | 'import' | null>(
-    null,
-  );
+  const [busyAction, setBusyAction] = useState<
+    'save' | 'share' | 'import' | null
+  >(null);
   const [pendingArchive, setPendingArchive] =
     useState<PickedBackupArchive | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleExportBackup = async () => {
-    setBusyAction('export');
+  const handleSaveToDevice = async () => {
+    setBusyAction('save');
+    setStatusMessage(null);
+    setErrorMessage(null);
+    try {
+      const result = await saveBackupZipToDevice(db.driver);
+      if (result) {
+        setStatusMessage(
+          `Saved ${result.fileName} to ${result.folderName} (${result.stats.reviewCount} reviews, ${result.stats.placeCount} places, ${result.stats.photoCount} photos).`,
+        );
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Could not save backup archive',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleShareBackup = async () => {
+    setBusyAction('share');
     setStatusMessage(null);
     setErrorMessage(null);
     try {
       const result = await exportBackupZipToShare(db.driver);
       setStatusMessage(
-        `Exported ${result.fileName} (${result.stats.reviewCount} reviews, ${result.stats.placeCount} places, ${result.stats.photoCount} photos).`,
+        `Prepared ${result.fileName} (${result.stats.reviewCount} reviews, ${result.stats.placeCount} places, ${result.stats.photoCount} photos).`,
       );
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Could not export backup archive',
+        err instanceof Error ? err.message : 'Could not share backup archive',
       );
     } finally {
       setBusyAction(null);
@@ -270,16 +291,17 @@ export function SettingsScreen() {
           ]}
         >
           <ThemedText variant="caption" tone="muted">
-            All data stays on this device. Export a portable .zip archive
-            containing your database (backup.json) and all saved review photos.
+            All data stays on this device. Save a portable .zip archive
+            containing your database (backup.json) and all saved review photos
+            directly to a device folder, or share it elsewhere.
           </ThemedText>
 
           <View style={styles.backupActionsRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Export backup zip"
+              accessibilityLabel="Save backup zip to device"
               disabled={busyAction !== null}
-              onPress={handleExportBackup}
+              onPress={handleSaveToDevice}
               style={({ pressed }) => [
                 styles.primaryBackupBtn,
                 {
@@ -288,14 +310,14 @@ export function SettingsScreen() {
                 },
               ]}
             >
-              {busyAction === 'export' ? (
+              {busyAction === 'save' ? (
                 <ActivityIndicator
                   size="small"
                   color={colors.accentForeground}
                 />
               ) : (
                 <MaterialIcons
-                  name="archive"
+                  name="save-alt"
                   size={17}
                   color={colors.accentForeground}
                 />
@@ -305,7 +327,7 @@ export function SettingsScreen() {
                 tone="accentForeground"
                 style={styles.backupBtnText}
               >
-                Export .zip
+                Save to device
               </ThemedText>
             </Pressable>
 
@@ -333,6 +355,29 @@ export function SettingsScreen() {
               </ThemedText>
             </Pressable>
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Share backup zip"
+            disabled={busyAction !== null}
+            onPress={handleShareBackup}
+            style={({ pressed }) => [
+              styles.shareRowBtn,
+              {
+                borderColor: colors.divider,
+                opacity: busyAction !== null ? 0.5 : pressed ? 0.72 : 1,
+              },
+            ]}
+          >
+            {busyAction === 'share' ? (
+              <ActivityIndicator size="small" color={colors.inkMuted} />
+            ) : (
+              <MaterialIcons name="share" size={16} color={colors.inkMuted} />
+            )}
+            <ThemedText variant="caption" tone="muted" style={styles.backupBtnText}>
+              Share .zip via another app
+            </ThemedText>
+          </Pressable>
 
           {pendingArchive ? (
             <View
@@ -514,6 +559,16 @@ const styles = StyleSheet.create({
   },
   backupBtnText: {
     fontWeight: '600',
+  },
+  shareRowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
   },
   previewBox: {
     borderWidth: 1,

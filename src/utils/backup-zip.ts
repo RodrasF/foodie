@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import {
@@ -54,6 +54,68 @@ export function createExpoPhotoBinaryStore(): PhotoBinaryStore {
   };
 }
 
+export interface SaveToDeviceResult {
+  fileName: string;
+  folderName: string;
+  fileUri: string;
+  stats: BackupArchiveStats;
+}
+
+function formatFolderDisplayName(rawName: string): string {
+  try {
+    const decoded = decodeURIComponent(rawName);
+    const afterColon = decoded.includes(':')
+      ? decoded.slice(decoded.lastIndexOf(':') + 1)
+      : decoded;
+    return afterColon.trim() || 'selected folder';
+  } catch {
+    return rawName || 'selected folder';
+  }
+}
+
+function isPickerCanceledError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  return /cancel/i.test(error.message);
+}
+
+/**
+ * Prompts the user to pick a device folder via Android Storage Access Framework
+ * and writes `foodie-backup-YYYY-MM-DD.zip` directly into that folder.
+ * Returns null if the user cancels the folder picker.
+ */
+export async function saveBackupZipToDevice(
+  driver: SqlDriver,
+): Promise<SaveToDeviceResult | null> {
+  let directory: Directory;
+  try {
+    directory = await Directory.pickDirectoryAsync();
+  } catch (err) {
+    if (isPickerCanceledError(err)) {
+      return null;
+    }
+    throw err;
+  }
+
+  const archive = await createBackupArchive(
+    driver,
+    createExpoPhotoBinaryStore(),
+  );
+  const destinationFile = directory.createFile(
+    archive.fileName,
+    'application/zip',
+  );
+  await destinationFile.write(archive.zipBytes);
+
+  return {
+    fileName: destinationFile.name || archive.fileName,
+    folderName: formatFolderDisplayName(directory.name),
+    fileUri: destinationFile.uri,
+    stats: archive.stats,
+  };
+}
+
 export interface ExportShareResult {
   fileName: string;
   fileUri: string;
@@ -76,7 +138,7 @@ export async function exportBackupZipToShare(
   if (canShare) {
     await Sharing.shareAsync(outFile.uri, {
       mimeType: 'application/zip',
-      dialogTitle: 'Export Foodie Backup',
+      dialogTitle: 'Share Foodie Backup',
       UTI: 'public.zip-archive',
     });
   }

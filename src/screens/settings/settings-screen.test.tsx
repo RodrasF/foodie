@@ -5,6 +5,7 @@ import { AppThemeProvider } from '@/hooks/use-app-theme';
 import { SettingsScreen } from '@/screens/settings';
 
 const mockPush = jest.fn();
+const mockSaveBackupZipToDevice = jest.fn();
 const mockExportBackupZipToShare = jest.fn();
 const mockPickBackupZipArchive = jest.fn();
 const mockApplyPickedBackupArchive = jest.fn();
@@ -27,6 +28,8 @@ jest.mock('@/db/database-provider', () => ({
 }));
 
 jest.mock('@/utils/backup-zip', () => ({
+  saveBackupZipToDevice: (...args: unknown[]) =>
+    mockSaveBackupZipToDevice(...args),
   exportBackupZipToShare: (...args: unknown[]) =>
     mockExportBackupZipToShare(...args),
   pickBackupZipArchive: (...args: unknown[]) =>
@@ -86,45 +89,40 @@ describe('SettingsScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/order-sources');
   });
 
-  it('exports a .zip backup and previews + merges an imported archive', async () => {
+  it('saves a .zip backup to device, shares a .zip, and previews + merges an imported archive', async () => {
+    const sampleStats = {
+      exportedAt: '2026-12-13T16:00:00.000Z',
+      reviewCount: 4,
+      placeCount: 2,
+      categoryCount: 28,
+      orderSourceCount: 8,
+      photoCount: 3,
+    };
+
+    mockSaveBackupZipToDevice.mockResolvedValue({
+      fileName: 'foodie-backup-2026-12-13.zip',
+      folderName: 'Download',
+      fileUri: 'content://downloads/foodie-backup-2026-12-13.zip',
+      stats: sampleStats,
+    });
+
     mockExportBackupZipToShare.mockResolvedValue({
       fileName: 'foodie-backup-2026-12-13.zip',
       fileUri: 'file:///cache/foodie-backup-2026-12-13.zip',
       shared: true,
-      stats: {
-        exportedAt: '2026-12-13T16:00:00.000Z',
-        reviewCount: 4,
-        placeCount: 2,
-        categoryCount: 28,
-        orderSourceCount: 8,
-        photoCount: 3,
-      },
+      stats: sampleStats,
     });
 
     mockPickBackupZipArchive.mockResolvedValue({
       fileName: 'foodie-backup-2026-12-13.zip',
       zipBytes: new Uint8Array([1, 2, 3]),
-      stats: {
-        exportedAt: '2026-12-13T16:00:00.000Z',
-        reviewCount: 4,
-        placeCount: 2,
-        categoryCount: 28,
-        orderSourceCount: 8,
-        photoCount: 3,
-      },
+      stats: sampleStats,
     });
 
     mockApplyPickedBackupArchive.mockResolvedValue({
       mode: 'merge',
       restoredPhotos: 3,
-      stats: {
-        exportedAt: '2026-12-13T16:00:00.000Z',
-        reviewCount: 4,
-        placeCount: 2,
-        categoryCount: 28,
-        orderSourceCount: 8,
-        photoCount: 3,
-      },
+      stats: sampleStats,
     });
 
     await render(
@@ -136,12 +134,23 @@ describe('SettingsScreen', () => {
     );
 
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Export backup zip' }),
+      screen.getByRole('button', { name: 'Save backup zip to device' }),
     );
     await waitFor(() => {
       expect(
         screen.getByText(
-          /Exported foodie-backup-2026-12-13\.zip \(4 reviews, 2 places, 3 photos\)\./,
+          /Saved foodie-backup-2026-12-13\.zip to Download \(4 reviews, 2 places, 3 photos\)\./,
+        ),
+      ).toBeTruthy();
+    });
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Share backup zip' }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          /Prepared foodie-backup-2026-12-13\.zip \(4 reviews, 2 places, 3 photos\)\./,
         ),
       ).toBeTruthy();
     });
