@@ -51,6 +51,7 @@ export function createFoodieRepositories(
   };
 }
 
+export * from './backup';
 export { createExpoSqlDriver, type SqlDriver } from './driver';
 export { buildFtsMatchQuery, rebuildAllFts, syncReviewFts } from './fts';
 export { CURRENT_SCHEMA_VERSION, runMigrations } from './migrations';
