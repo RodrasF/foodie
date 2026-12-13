@@ -32,7 +32,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      "./plugins/with-android-release-signing"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -44,12 +44,27 @@ npm run android
 - `npm test`: Run Jest unit and component tests
 - `npm run check`: Run typecheck, lint, and tests together (same checks executed on PRs)
 
+## Android APK Releases
+
+Every push to `main` (excluding docs-only changes) automatically builds a signed Android release `.apk` via [.github/workflows/android-release.yml](.github/workflows/android-release.yml) and publishes a semantic versioned GitHub Release (`v[major].[minor].[patch]`, e.g. `v1.0.0`, `v1.0.1`, `v1.1.0`) with `foodie-v[major].[minor].[patch].apk`:
+
+- First release uses `expo.version` from `app.json` (`v1.0.0`).
+- Subsequent pushes to `main` auto-increment from the latest `vX.Y.Z` tag using Conventional Commits (`fix:`/`chore:`/`ci:` -> patch, `feat:` -> minor, `type!:` or `BREAKING CHANGE:` -> major), and derive an always-increasing Android `versionCode` (`major * 10000 + minor * 100 + patch`) so updates install in place without losing local data.
+
+Required GitHub Actions repository secrets:
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded PKCS12 release keystore
+- `ANDROID_KEYSTORE_PASSWORD`: Keystore password
+- `ANDROID_KEY_ALIAS`: Signing key alias
+- `ANDROID_KEY_PASSWORD`: Signing key password
+
 ## Project Structure
 
 ```text
-├── .github/workflows/   # CI checks (typecheck, lint, tests) and GitHub Pages docs deploy
+├── .github/workflows/   # CI checks, Android APK release builds, and GitHub Pages docs deploy
 ├── assets/              # App icons and splash assets
 ├── docs/                # Architecture Decision Records (ADRs) and interactive UI mockups
+├── plugins/             # Expo config plugins (Android release signing, versionName, and versionCode)
+├── scripts/             # Release helper scripts (Conventional Commits semver calculation)
 ├── src/
 │   ├── app/             # Expo Router file-based routes only
 │   ├── components/      # Shared UI primitives and colocated tests
