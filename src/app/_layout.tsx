@@ -1,10 +1,12 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DatabaseProvider, useFoodieDb } from '@/db/database-provider';
 import { AppThemeProvider, useAppTheme } from '@/hooks/use-app-theme';
+import type { ThemePreference } from '@/theme';
 
 function RootNavigator() {
   const { colors, resolvedScheme } = useAppTheme();
@@ -35,12 +37,34 @@ function RootNavigator() {
   );
 }
 
+function PersistedThemeShell() {
+  const db = useFoodieDb();
+
+  const loadPreference = useCallback(
+    () => db.settings.getThemePreference(),
+    [db],
+  );
+  const savePreference = useCallback(
+    (preference: ThemePreference) => db.settings.setThemePreference(preference),
+    [db],
+  );
+
+  return (
+    <AppThemeProvider
+      loadPreference={loadPreference}
+      savePreference={savePreference}
+    >
+      <RootNavigator />
+    </AppThemeProvider>
+  );
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AppThemeProvider>
-        <RootNavigator />
-      </AppThemeProvider>
+      <DatabaseProvider>
+        <PersistedThemeShell />
+      </DatabaseProvider>
     </SafeAreaProvider>
   );
 }

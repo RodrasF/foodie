@@ -44,6 +44,7 @@ npm run android
 ├── src/
 │   ├── app/             # Expo Router file-based routes only
 │   ├── components/      # Shared UI primitives and colocated tests
+│   ├── db/              # SQLite + Drizzle schema, migrations, seed data, FTS5 search, and repositories
 │   ├── hooks/           # Shared React hooks (theme, etc.)
 │   ├── screens/         # Screen implementations and colocated tests
 │   └── theme/           # Light & Dark Mode design tokens (colors, spacing, radius, typography)
