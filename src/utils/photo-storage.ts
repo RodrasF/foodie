@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { generateId } from '@/db/id';
 
 const PHOTOS_DIR_NAME = 'photos';
-const MAX_PHOTO_WIDTH = 1440;
+const MAX_PHOTO_EDGE = 1440;
 const PHOTO_COMPRESS_QUALITY = 0.82;
 
 export interface SavedLocalPhoto {
@@ -32,24 +32,37 @@ export function resolvePhotoUri(relativePath: string): string {
 
 export async function saveImageLocally(
   sourceUri: string,
-  originalWidth?: number,
 ): Promise<SavedLocalPhoto> {
-  const context = ImageManipulator.manipulate(sourceUri);
-  if (!originalWidth || originalWidth > MAX_PHOTO_WIDTH) {
-    context.resize({ width: MAX_PHOTO_WIDTH });
-  }
-
-  const rendered = await context.renderAsync();
-  const saved = await rendered.saveAsync({
-    compress: PHOTO_COMPRESS_QUALITY,
-    format: SaveFormat.JPEG,
+  const context = ImageManipulator.manipulate(sourceUri, {
+    maxWidth: MAX_PHOTO_EDGE,
+    maxHeight: MAX_PHOTO_EDGE,
   });
+  let rendered: Awaited<ReturnType<typeof context.renderAsync>> | null = null;
+  let saved: Awaited<
+    ReturnType<Awaited<ReturnType<typeof context.renderAsync>>['saveAsync']>
+  >;
+
+  try {
+    rendered = await context.renderAsync();
+    saved = await rendered.saveAsync({
+      compress: PHOTO_COMPRESS_QUALITY,
+      format: SaveFormat.JPEG,
+    });
+  } finally {
+    rendered?.release();
+    context.release();
+  }
 
   const fileName = `${generateId()}.jpg`;
   const photosDir = getPhotosDirectory();
   const destination = new File(photosDir, fileName);
   const tempFile = new File(saved.uri);
-  tempFile.copy(destination);
+
+  await tempFile.copy(destination, { overwrite: true });
+
+  if (!destination.exists) {
+    throw new Error('Could not save photo to local storage.');
+  }
 
   try {
     tempFile.delete();
@@ -80,7 +93,7 @@ export async function pickAndSavePhotos(
       return [];
     }
     const asset = result.assets[0];
-    const saved = await saveImageLocally(asset.uri, asset.width);
+    const saved = await saveImageLocally(asset.uri);
     return [saved];
   }
 
@@ -100,7 +113,7 @@ export async function pickAndSavePhotos(
 
   const savedPhotos: SavedLocalPhoto[] = [];
   for (const asset of result.assets) {
-    const saved = await saveImageLocally(asset.uri, asset.width);
+    const saved = await saveImageLocally(asset.uri);
     savedPhotos.push(saved);
   }
   return savedPhotos;

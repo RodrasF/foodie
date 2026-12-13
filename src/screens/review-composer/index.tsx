@@ -784,7 +784,13 @@ export function ReviewComposerScreen({
               </Pressable>
 
               {photos.map((photo, index) => (
-                <View key={`${photo.relativePath}-${index}`} style={styles.thumbWrap}>
+                <View
+                  key={`${photo.relativePath}-${index}`}
+                  style={[
+                    styles.thumbWrap,
+                    { backgroundColor: colors.surfaceSubtle },
+                  ]}
+                >
                   <Image
                     source={{ uri: resolvePhotoUri(photo.relativePath) }}
                     style={styles.thumbImg}
