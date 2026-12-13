@@ -17,6 +17,24 @@ A minimalist, local-first Android app built with React Native, Expo, and TypeScr
 - **Portable `.zip` Backup & Restore:** Export a single `.zip` archive containing versioned `backup.json` and all saved review photos, and restore via **Merge** or **Replace All** with automatic FTS5 index rebuild.
 - **Minimalist Light & Dark Mode:** Clean Alabaster (Light) and Obsidian (Dark) themes with System, Light, and Dark persistence.
 
+## Install on Android
+
+Foodie supports **Android 7.0+ (64-bit `arm64-v8a`)**. Signed release APKs are published automatically on [GitHub Releases](https://github.com/RodrasF/foodie/releases/latest).
+
+### Option 1: Automatic updates with Obtainium (Recommended)
+
+[Obtainium](https://github.com/ImranR98/Obtainium/releases) is an open-source Android app updater that fetches signed releases directly from GitHub and notifies you whenever a new version is published.
+
+[![Get it on Obtainium](https://img.shields.io/badge/Get_it_on-Obtainium-121212?style=for-the-badge&logo=android&logoColor=F2EFEA)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.rodrigofrazao.foodie%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FRodrasF%2Ffoodie%22%2C%22author%22%3A%22RodrasF%22%2C%22name%22%3A%22Foodie%22%7D)
+
+1. Install Obtainium from its [official GitHub Releases](https://github.com/ImranR98/Obtainium/releases) (or [F-Droid](https://f-droid.org/packages/dev.imranr.obtainium.fdroid/)) and allow **"Install unknown apps"** when prompted.
+2. Tap the **Get it on Obtainium** button above (or open Obtainium, tap **Add App**, and paste `https://github.com/RodrasF/foodie`).
+3. Tap **Install**. Future `vX.Y.Z` releases update in place without losing local reviews or photos.
+
+### Option 2: Direct APK download
+
+Download the latest `foodie-vX.Y.Z.apk` directly from [GitHub Releases](https://github.com/RodrasF/foodie/releases/latest) and open it on your Android device. Each release also includes a `*.apk.sigstore.json` SLSA provenance bundle for independent build verification.
+
 ## Documentation
 
 - **Hosted Docs & Interactive Mockups (GitHub Pages):** https://rodrigofrazao.dev/foodie/
