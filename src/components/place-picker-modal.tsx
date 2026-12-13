@@ -40,7 +40,7 @@ const PLACE_TYPE_OPTIONS: PlaceType[] = [
   'store',
 ];
 
-const SEARCH_DEBOUNCE_MS = 450;
+const SEARCH_DEBOUNCE_MS = 1000;
 
 function iconForPlaceType(
   placeType: PlaceType,

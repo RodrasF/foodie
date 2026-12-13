@@ -121,7 +121,7 @@ describe('PlacePickerModal', () => {
     );
 
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(500);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     await waitFor(() => {
@@ -168,7 +168,7 @@ describe('PlacePickerModal', () => {
     );
 
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(500);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     await waitFor(() => {
