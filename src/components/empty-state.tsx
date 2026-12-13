@@ -21,15 +21,7 @@ export function EmptyState({
 
   return (
     <View style={styles.container}>
-      <View
-        style={[
-          styles.card,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.divider,
-          },
-        ]}
-      >
+      <View style={styles.content}>
         <ThemedText variant="headline" style={styles.centeredText}>
           {title}
         </ThemedText>
@@ -49,7 +41,11 @@ export function EmptyState({
               },
             ]}
           >
-            <ThemedText variant="subhead" tone="accentForeground" style={styles.buttonText}>
+            <ThemedText
+              variant="subhead"
+              tone="accentForeground"
+              style={styles.buttonText}
+            >
               {actionLabel}
             </ThemedText>
           </Pressable>
@@ -63,13 +59,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     paddingVertical: spacing.xl,
   },
-  card: {
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    padding: spacing.lg,
+  content: {
+    maxWidth: 300,
+    paddingHorizontal: spacing.base,
     alignItems: 'center',
     gap: spacing.sm,
   },
@@ -77,8 +72,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   button: {
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.base,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderRadius: radius.md,
     borderCurve: 'continuous',
