@@ -10,9 +10,8 @@
     "android": {
       "package": "dev.rodrigofrazao.foodie",
       "adaptiveIcon": {
-        "backgroundColor": "#FAF9F7",
+        "backgroundColor": "#121212",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -24,11 +23,11 @@
         {
           "backgroundColor": "#FAF9F7",
           "dark": {
-            "backgroundColor": "#121211",
-            "image": "./assets/images/splash-icon.png"
+            "backgroundColor": "#121212",
+            "image": "./assets/images/splash-icon-dark.png"
           },
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 88
         }
       ],
       "expo-sqlite",
