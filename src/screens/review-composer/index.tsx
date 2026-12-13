@@ -13,16 +13,17 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PlacePickerModal } from '@/components/place-picker-modal';
 import { RatingPicker } from '@/components/rating-picker';
 import { ThemedText } from '@/components/themed-text';
 import {
   SYSTEM_ORDER_SOURCE_IDS,
   type CategoryFieldRecord,
   type CategoryNode,
+  type CreatePlaceInput,
   type EntryType,
   type OrderSourceRecord,
   type PlaceSummary,
-  type PlaceType,
   type ReviewListItem,
   type ReviewPhotoInput,
 } from '@/db';
@@ -30,25 +31,15 @@ import { useFoodieDb } from '@/db/database-provider';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { radius, spacing } from '@/theme';
 import {
+  formatDisplayHost,
   formatPlaceTypeLabel,
   formatShortDate,
-  normalizeWebsiteUrl,
 } from '@/utils/format';
-import { captureCurrentLocation } from '@/utils/location';
 import {
   deleteLocalPhoto,
   pickAndSavePhotos,
   resolvePhotoUri,
 } from '@/utils/photo-storage';
-
-const PLACE_TYPE_OPTIONS: PlaceType[] = [
-  'restaurant',
-  'bar',
-  'cafe',
-  'online_store',
-  'bakery',
-  'store',
-];
 
 const FIELD_RATING_STEPS = [1, 2, 3, 4, 5];
 
@@ -104,16 +95,7 @@ export function ReviewComposerScreen({
     string | null
   >(SYSTEM_ORDER_SOURCE_IDS.inPerson);
 
-  // Inline create-place state
-  const [showNewPlaceForm, setShowNewPlaceForm] = useState(false);
-  const [newPlaceName, setNewPlaceName] = useState('');
-  const [newPlaceType, setNewPlaceType] = useState<PlaceType>('restaurant');
-  const [newPlaceAddress, setNewPlaceAddress] = useState('');
-  const [newPlaceCity, setNewPlaceCity] = useState('');
-  const [newPlaceWebsite, setNewPlaceWebsite] = useState('');
-  const [newPlaceLat, setNewPlaceLat] = useState<number | null>(null);
-  const [newPlaceLng, setNewPlaceLng] = useState<number | null>(null);
-  const [locating, setLocating] = useState(false);
+  const [placePickerOpen, setPlacePickerOpen] = useState(false);
 
   // Inline create-order-source state
   const [showNewSourceInput, setShowNewSourceInput] = useState(false);
@@ -256,6 +238,9 @@ export function ReviewComposerScreen({
   const activeParentNode =
     categoriesTree.find((c) => c.id === selectedParentId) ?? null;
 
+  const selectedPlace =
+    places.find((p) => p.id === selectedPlaceId) ?? null;
+
   const handleSelectPlace = (place: PlaceSummary | null) => {
     if (!place) {
       setSelectedPlaceId(null);
@@ -276,65 +261,12 @@ export function ReviewComposerScreen({
     }
   };
 
-  const handleCreatePlace = async () => {
-    const trimmedName = newPlaceName.trim();
-    if (!trimmedName) {
-      setErrorMessage('Enter a place or store name first.');
-      return;
-    }
-    setErrorMessage(null);
-    try {
-      const created = await db.places.create({
-        name: trimmedName,
-        placeType: newPlaceType,
-        address: newPlaceType === 'online_store' ? null : newPlaceAddress,
-        city: newPlaceType === 'online_store' ? null : newPlaceCity,
-        websiteUrl: newPlaceWebsite
-          ? normalizeWebsiteUrl(newPlaceWebsite)
-          : null,
-        latitude: newPlaceType === 'online_store' ? null : newPlaceLat,
-        longitude: newPlaceType === 'online_store' ? null : newPlaceLng,
-      });
-
-      const refreshed = await db.places.listSummaries();
-      setPlaces(refreshed);
-      const summary = refreshed.find((p) => p.id === created.id) ?? null;
-      handleSelectPlace(summary);
-
-      setShowNewPlaceForm(false);
-      setNewPlaceName('');
-      setNewPlaceAddress('');
-      setNewPlaceCity('');
-      setNewPlaceWebsite('');
-      setNewPlaceLat(null);
-      setNewPlaceLng(null);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to save place',
-      );
-    }
-  };
-
-  const handleUseGps = async () => {
-    setLocating(true);
-    setErrorMessage(null);
-    try {
-      const loc = await captureCurrentLocation();
-      setNewPlaceLat(loc.latitude);
-      setNewPlaceLng(loc.longitude);
-      if (loc.address && !newPlaceAddress.trim()) {
-        setNewPlaceAddress(loc.address);
-      }
-      if (loc.city && !newPlaceCity.trim()) {
-        setNewPlaceCity(loc.city);
-      }
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Could not fetch GPS location',
-      );
-    } finally {
-      setLocating(false);
-    }
+  const handleCreatePlace = async (input: CreatePlaceInput) => {
+    const created = await db.places.create(input);
+    const refreshed = await db.places.listSummaries();
+    setPlaces(refreshed);
+    const summary = refreshed.find((p) => p.id === created.id) ?? null;
+    handleSelectPlace(summary);
   };
 
   const handleCreateOrderSource = async () => {
@@ -821,232 +753,78 @@ export function ReviewComposerScreen({
               <ThemedText variant="subhead" tone="muted">
                 Place
               </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setShowNewPlaceForm((prev) => !prev)}
-              >
-                <ThemedText variant="caption" style={styles.linkAction}>
-                  {showNewPlaceForm ? 'Cancel' : '+ New place'}
-                </ThemedText>
-              </Pressable>
-            </View>
-
-            <View style={styles.chipWrap}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => handleSelectPlace(null)}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor:
-                      selectedPlaceId === null
-                        ? colors.chipActiveBackground
-                        : colors.chipBackground,
-                  },
-                ]}
-              >
-                <ThemedText
-                  variant="caption"
-                  tone={
-                    selectedPlaceId === null
-                      ? 'chipActiveForeground'
-                      : 'chipForeground'
-                  }
-                  style={styles.chipText}
-                >
-                  None
-                </ThemedText>
-              </Pressable>
-              {places.map((place) => {
-                const active = selectedPlaceId === place.id;
-                return (
-                  <Pressable
-                    key={place.id}
-                    accessibilityRole="button"
-                    onPress={() => handleSelectPlace(place)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: active
-                          ? colors.chipActiveBackground
-                          : colors.chipBackground,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="caption"
-                      tone={active ? 'chipActiveForeground' : 'chipForeground'}
-                      style={styles.chipText}
-                    >
-                      {place.name}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {showNewPlaceForm ? (
-              <View
-                style={[
-                  styles.inlineCard,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.divider,
-                  },
-                ]}
-              >
-                <ThemedText variant="caption" tone="muted" style={styles.chipText}>
-                  Create place or online store
-                </ThemedText>
-                <TextInput
-                  value={newPlaceName}
-                  onChangeText={setNewPlaceName}
-                  placeholder="Name (e.g. Osteria Mozza or Beerwulf)"
-                  placeholderTextColor={colors.inkFaint}
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: colors.background,
-                      borderColor: colors.divider,
-                      color: colors.ink,
-                    },
-                  ]}
-                />
-
-                <View style={styles.chipWrap}>
-                  {PLACE_TYPE_OPTIONS.map((type) => {
-                    const active = newPlaceType === type;
-                    return (
-                      <Pressable
-                        key={type}
-                        accessibilityRole="button"
-                        onPress={() => setNewPlaceType(type)}
-                        style={[
-                          styles.chip,
-                          {
-                            backgroundColor: active
-                              ? colors.chipActiveBackground
-                              : colors.chipBackground,
-                          },
-                        ]}
-                      >
-                        <ThemedText
-                          variant="caption"
-                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
-                        >
-                          {formatPlaceTypeLabel(type)}
-                        </ThemedText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                {newPlaceType === 'online_store' ? (
-                  <TextInput
-                    value={newPlaceWebsite}
-                    onChangeText={setNewPlaceWebsite}
-                    placeholder="Website URL (e.g. https://www.beerwulf.com)"
-                    placeholderTextColor={colors.inkFaint}
-                    autoCapitalize="none"
-                    keyboardType="url"
-                    style={[
-                      styles.input,
-                      {
-                        backgroundColor: colors.background,
-                        borderColor: colors.divider,
-                        color: colors.ink,
-                      },
-                    ]}
-                  />
-                ) : (
-                  <>
-                    <TextInput
-                      value={newPlaceAddress}
-                      onChangeText={setNewPlaceAddress}
-                      placeholder="Address (optional)"
-                      placeholderTextColor={colors.inkFaint}
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: colors.background,
-                          borderColor: colors.divider,
-                          color: colors.ink,
-                        },
-                      ]}
-                    />
-                    <TextInput
-                      value={newPlaceCity}
-                      onChangeText={setNewPlaceCity}
-                      placeholder="City (optional)"
-                      placeholderTextColor={colors.inkFaint}
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: colors.background,
-                          borderColor: colors.divider,
-                          color: colors.ink,
-                        },
-                      ]}
-                    />
-                    <TextInput
-                      value={newPlaceWebsite}
-                      onChangeText={setNewPlaceWebsite}
-                      placeholder="Website URL (optional)"
-                      placeholderTextColor={colors.inkFaint}
-                      autoCapitalize="none"
-                      keyboardType="url"
-                      style={[
-                        styles.input,
-                        {
-                          backgroundColor: colors.background,
-                          borderColor: colors.divider,
-                          color: colors.ink,
-                        },
-                      ]}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={handleUseGps}
-                      disabled={locating}
-                      style={[
-                        styles.secondaryBtn,
-                        { borderColor: colors.divider },
-                      ]}
-                    >
-                      <MaterialIcons
-                        name="my-location"
-                        size={16}
-                        color={colors.inkMuted}
-                      />
-                      <ThemedText variant="caption" tone="muted">
-                        {locating
-                          ? 'Getting current location...'
-                          : newPlaceLat !== null
-                            ? `GPS tagged (${newPlaceLat.toFixed(4)}, ${newPlaceLng?.toFixed(4)})`
-                            : 'Use current GPS location'}
-                      </ThemedText>
-                    </Pressable>
-                  </>
-                )}
-
+              {selectedPlace ? (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={handleCreatePlace}
-                  style={[
-                    styles.inlinePrimaryBtn,
-                    { backgroundColor: colors.accent },
-                  ]}
+                  onPress={() => handleSelectPlace(null)}
                 >
-                  <ThemedText
-                    variant="caption"
-                    tone="accentForeground"
-                    style={styles.saveBtnText}
-                  >
-                    Save place
+                  <ThemedText variant="caption" tone="muted">
+                    Clear
                   </ThemedText>
                 </Pressable>
+              ) : null}
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Search or select place"
+              onPress={() => setPlacePickerOpen(true)}
+              style={({ pressed }) => [
+                styles.placeSelectorCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.divider,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
+            >
+              <MaterialIcons
+                name={
+                  selectedPlace
+                    ? selectedPlace.placeType === 'online_store'
+                      ? 'language'
+                      : 'place'
+                    : 'search'
+                }
+                size={18}
+                color={selectedPlace ? colors.ink : colors.inkMuted}
+              />
+              <View style={styles.placeSelectorTextCol}>
+                {selectedPlace ? (
+                  <>
+                    <ThemedText variant="subhead" numberOfLines={1}>
+                      {selectedPlace.name}
+                    </ThemedText>
+                    <ThemedText
+                      variant="caption"
+                      tone="muted"
+                      numberOfLines={1}
+                    >
+                      {selectedPlace.placeType === 'online_store'
+                        ? selectedPlace.websiteUrl
+                          ? formatDisplayHost(selectedPlace.websiteUrl)
+                          : 'Online Store'
+                        : [
+                            formatPlaceTypeLabel(selectedPlace.placeType),
+                            selectedPlace.address,
+                            selectedPlace.city,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </ThemedText>
+                  </>
+                ) : (
+                  <ThemedText variant="subhead" tone="faint">
+                    Search or add a place...
+                  </ThemedText>
+                )}
               </View>
-            ) : null}
+              <MaterialIcons
+                name="chevron-right"
+                size={19}
+                color={colors.inkFaint}
+              />
+            </Pressable>
 
             {/* Optional link to a venue review when logging an item at a saved place */}
             {activeVenueReviews.length > 0 ? (
@@ -1376,6 +1154,16 @@ export function ReviewComposerScreen({
           </View>
         </ScrollView>
       )}
+
+      <PlacePickerModal
+        visible={placePickerOpen}
+        mode="select"
+        savedPlaces={places}
+        selectedPlaceId={selectedPlaceId}
+        onClose={() => setPlacePickerOpen(false)}
+        onSelectSaved={handleSelectPlace}
+        onCreatePlace={handleCreatePlace}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -1523,28 +1311,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inlineCard: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  secondaryBtn: {
+  placeSelectorCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+    gap: spacing.md,
     borderWidth: 1,
     borderRadius: radius.md,
     borderCurve: 'continuous',
-    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
   },
-  inlinePrimaryBtn: {
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    alignItems: 'center',
+  placeSelectorTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   inlineRow: {
     flexDirection: 'row',
