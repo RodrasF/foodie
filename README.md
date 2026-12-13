@@ -70,10 +70,11 @@ npm run android
 
 ## Android APK Releases
 
-Every push to `main` (excluding docs-only changes) automatically builds a signed Android release `.apk` via [.github/workflows/android-release.yml](.github/workflows/android-release.yml) and publishes a semantic versioned GitHub Release (`v[major].[minor].[patch]`, e.g. `v1.0.0`, `v1.0.1`, `v1.1.0`) with `foodie-v[major].[minor].[patch].apk`:
+Signed Android release APKs are published on demand via [.github/workflows/android-release.yml](.github/workflows/android-release.yml) (**Actions -> Build and Release Android APK -> Run workflow** on `main`, or `gh workflow run android-release.yml --ref main`), allowing multiple merged PRs to be grouped into a single versioned GitHub Release (`v[major].[minor].[patch]`, e.g. `v1.1.0`, `v1.1.1`, `v1.2.0`) with `foodie-v[major].[minor].[patch].apk`:
 
+- Release jobs only execute on `refs/heads/main` and skip cleanly if there are no new commits since the latest `vX.Y.Z` tag.
 - First release uses `expo.version` from `app.json` (`v1.0.0`).
-- Subsequent pushes to `main` auto-increment from the latest `vX.Y.Z` tag using Conventional Commits (`fix:`/`chore:`/`ci:` -> patch, `feat:` -> minor, `type!:` or `BREAKING CHANGE:` -> major), and derive an always-increasing Android `versionCode` (`major * 10000 + minor * 100 + patch`) so updates install in place without losing local data.
+- Each release auto-increments from the latest `vX.Y.Z` tag across all commits since that tag using Conventional Commits (`fix:`/`chore:`/`ci:` -> patch, `feat:` -> minor, `type!:` or `BREAKING CHANGE:` -> major), bundles all merged PRs into the generated release notes, and derives an always-increasing Android `versionCode` (`major * 10000 + minor * 100 + patch`) so updates install in place without losing local data.
 - Minimum supported Android version: **Android 7.0 (API 24 / `minSdk 24`)**, targeting **Android 16 (`targetSdk 36`)** on 64-bit phones (`arm64-v8a`).
 - Release builds use Gradle caching (`--build-cache`), resource shrinking, and exclude unused transitive native modules (`react-native-reanimated`, `react-native-worklets`, `react-native-gesture-handler`) via `expo.autolinking.android.exclude` in `package.json`, guarded by an automated test in `src/utils/android-release-signing.test.ts` that fails CI if any excluded module or drawer layout is imported in `src/`.
 
