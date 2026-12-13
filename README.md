@@ -71,6 +71,7 @@ Required GitHub Actions repository secrets:
 - **Automated security scans ([.github/workflows/security.yml](.github/workflows/security.yml)):** Runs GitHub CodeQL (`javascript-typescript` and `actions`), PR Dependency Review (blocking high/critical vulnerabilities), production `npm audit --omit=dev --audit-level=high`, and **OpenSSF Scorecard** (publishing live supply-chain health scores to GitHub Security and the README badge).
 - **Socket.dev behavioral scanning ([socket.yml](socket.yml)):** Configured to scan `package.json` and `package-lock.json` changes for supply-chain red flags once the [Socket Security GitHub App](https://github.com/apps/socket-security) is installed on the repository.
 - **Dependabot ([.github/dependabot.yml](.github/dependabot.yml)):** Opens grouped weekly PRs on Saturdays with a 7-day release cooldown for both `npm` packages and SHA-pinned GitHub Actions, alongside GitHub Dependabot Security Updates and Secret Scanning with Push Protection.
+- **Signed APK provenance & policy ([SECURITY.md](SECURITY.md)):** Every Android release APK is signed with the release keystore and ships with a verifiable SLSA/Sigstore build provenance bundle (`*.sigstore.json`).
 
 ## Project Structure
 
