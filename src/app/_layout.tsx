@@ -42,6 +42,8 @@ function RootNavigator() {
           options={{ presentation: 'modal' }}
         />
         <Stack.Screen name="place/[id]" />
+        <Stack.Screen name="settings/categories" />
+        <Stack.Screen name="settings/order-sources" />
       </Stack>
     </ThemeProvider>
   );

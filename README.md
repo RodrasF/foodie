@@ -2,6 +2,15 @@
 
 A minimalist, local-first Android app built with React Native, Expo, and TypeScript to track every food and drink experience (restaurants, bars, individual plates, deliveries, and online store orders).
 
+## Features (V1)
+
+- **Local-first storage:** All reviews, places, categories, order sources, and resized photos stay 100% on-device using SQLite (`expo-sqlite`) and local filesystem storage.
+- **2-level Category hierarchy & dynamic fields:** Pre-seeded Place (`Restaurant`, `Bar` + sub-categories, `Cafe`) and Food/Drink (`Dish` + cuisines, `Beer`, `Wine`, `Coffee`, `Drink`, `Dessert`) categories with field inheritance and full customization in Settings.
+- **Independent & linked reviews:** Review venues and individual dishes/drinks independently, link plates to a specific venue visit, and track both delivery platforms (`Uber Eats`, `Glovo`, `Amazon`, `Online Store`) and specific online store websites.
+- **Offline FTS5 search, filter & sort:** Full-text search across food name, category, parent category, place, website, order source, notes, and extra fields, paired with a hierarchical Filter & Sort sheet.
+- **Portable `.zip` Backup & Restore:** Export a single `.zip` archive containing versioned `backup.json` and all saved review photos, and restore via **Merge** or **Replace All** with automatic FTS5 index rebuild.
+- **Minimalist Light & Dark Mode:** Clean Alabaster (Light) and Obsidian (Dark) themes with System, Light, and Dark persistence.
+
 ## Documentation
 
 - **Hosted Docs & Interactive Mockups (GitHub Pages):** https://rodrigofrazao.dev/foodie/
@@ -44,11 +53,11 @@ npm run android
 ├── src/
 │   ├── app/             # Expo Router file-based routes only
 │   ├── components/      # Shared UI primitives and colocated tests
-│   ├── db/              # SQLite + Drizzle schema, migrations, seed data, FTS5 search, and repositories
+│   ├── db/              # SQLite + Drizzle schema, migrations, seed data, FTS5 search, backup engine, and repositories
 │   ├── hooks/           # Shared React hooks (theme, etc.)
 │   ├── screens/         # Screen implementations (Journal, Places, Review Detail, Composer, Settings)
 │   ├── theme/           # Light & Dark Mode design tokens (colors, spacing, radius, typography)
-│   └── utils/           # Photo storage, GPS/Nominatim location helper, formatting, and tests
+│   └── utils/           # Photo storage, .zip backup share/picker bridge, GPS/Nominatim helper, formatting, and tests
 ├── app.json             # Expo configuration (Android-first)
 ├── CONTRIBUTING.md      # Branching, Conventional Commits, PR checks, and doc rules
 └── jest.config.js       # Jest + jest-expo test configuration
