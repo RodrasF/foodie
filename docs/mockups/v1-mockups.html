@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodie V1 UI Mockups (Light & Dark Mode)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #F5F4F1;
+      --foreground: #1A1918;
+      --card: #FFFFFF;
+      --border: #E5E2DC;
+      --muted-foreground: #6B6760;
+      --primary: #1F1E1C;
+      --primary-foreground: #FAF9F7;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0E0E0D;
+        --foreground: #F2EFEA;
+        --card: #181716;
+        --border: #2A2825;
+        --muted-foreground: #9B968E;
+        --primary: #EAE6DF;
+        --primary-foreground: #141413;
+      }
+    }
+
+    /* Scoped app design tokens strictly for the simulated Android device screen */
+    .app-light {
+      --app-bg: #FAF9F7;
+      --app-surface: #FFFFFF;
+      --app-surface-subtle: #F2EFEA;
+      --app-ink: #1A1918;
+      --app-ink-muted: #6E6A63;
+      --app-ink-faint: #9B968E;
+      --app-divider: #E7E3DC;
+      --app-accent: #1F1E1C;
+      --app-accent-fg: #FAF9F7;
+      --app-star: #A67532;
+      --app-chip-active-bg: #1F1E1C;
+      --app-chip-active-fg: #FAF9F7;
+      --app-chip-bg: #EFECE6;
+      --app-chip-fg: #4C4944;
+      --app-scrim: rgba(20, 19, 18, 0.36);
+      --app-photo-1: linear-gradient(145deg, #D9CFC1 0%, #B8A996 100%);
+      --app-photo-2: linear-gradient(145deg, #D5CFC7 0%, #A9A096 100%);
+      --app-photo-3: linear-gradient(145deg, #DDD1BC 0%, #BDA883 100%);
+      --app-photo-4: linear-gradient(145deg, #CFCAC2 0%, #9E988E 100%);
+    }
+    .app-dark {
+      --app-bg: #121211;
+      --app-surface: #1B1A18;
+      --app-surface-subtle: #242220;
+      --app-ink: #F2EFEA;
+      --app-ink-muted: #9E9991;
+      --app-ink-faint: #6F6B64;
+      --app-divider: #2B2926;
+      --app-accent: #EAE6DF;
+      --app-accent-fg: #141413;
+      --app-star: #D4A359;
+      --app-chip-active-bg: #EAE6DF;
+      --app-chip-active-fg: #141413;
+      --app-chip-bg: #242220;
+      --app-chip-fg: #B8B3AA;
+      --app-scrim: rgba(0, 0, 0, 0.62);
+      --app-photo-1: linear-gradient(145deg, #3A342D 0%, #26221D 100%);
+      --app-photo-2: linear-gradient(145deg, #33302C 0%, #22201D 100%);
+      --app-photo-3: linear-gradient(145deg, #3E3528 0%, #272119 100%);
+      --app-photo-4: linear-gradient(145deg, #312E2A 0%, #211F1C 100%);
+    }
+
+    .phone-frame {
+      width: 372px;
+      max-width: 100%;
+      height: 760px;
+      border-radius: 36px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--app-bg);
+      color: var(--app-ink);
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: var(--app-divider);
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <!-- Top Header & Controls -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-xl font-semibold tracking-tight text-[var(--foreground)]">Foodie V1 Design Mockups</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Android · Material 3 Minimal</span>
+        </div>
+        <p class="text-sm text-[var(--muted-foreground)] mt-1">
+          Interactive reference for V1 screens, hierarchical category and online store filters, Bar and Restaurant linking, and Light & Dark Mode tokens.
+        </p>
+      </div>
+
+      <!-- Theme Switcher for Phone Preview -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <span class="text-xs text-[var(--muted-foreground)]">App theme:</span>
+        <div class="inline-flex rounded-lg p-1 bg-[var(--card)] border border-[var(--border)] text-xs">
+          <button id="btn-theme-light" onclick="setAppTheme('light')" class="px-3 py-1.5 rounded-md font-medium transition">Light</button>
+          <button id="btn-theme-dark" onclick="setAppTheme('dark')" class="px-3 py-1.5 rounded-md font-medium transition">Dark</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Navigation & Spec -->
+      <aside class="lg:col-span-5 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Screens</div>
+          <nav id="screen-nav" class="space-y-1.5"></nav>
+        </div>
+
+        <div id="screen-notes" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5"></div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Palette & Design Language</div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="space-y-1.5">
+              <div class="font-medium text-[var(--foreground)]">Light Mode</div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#FAF9F7"></span><span class="text-[var(--muted-foreground)]">Alabaster #FAF9F7</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#FFFFFF"></span><span class="text-[var(--muted-foreground)]">Surface #FFFFFF</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#1F1E1C"></span><span class="text-[var(--muted-foreground)]">Ink / Primary #1F1E1C</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#A67532"></span><span class="text-[var(--muted-foreground)]">Rating Ochre #A67532</span></div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="font-medium text-[var(--foreground)]">Dark Mode</div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#121211"></span><span class="text-[var(--muted-foreground)]">Obsidian #121211</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#1B1A18"></span><span class="text-[var(--muted-foreground)]">Surface #1B1A18</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#EAE6DF"></span><span class="text-[var(--muted-foreground)]">Ink / Primary #EAE6DF</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded border border-[var(--border)]" style="background:#D4A359"></span><span class="text-[var(--muted-foreground)]">Rating Gold #D4A359</span></div>
+            </div>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1 border-t border-[var(--border)]">
+            Minimalist layout with generous breathing room on the Journal feed: category and online store filtering live inside the Sort & Filter sheet, and active filter pills only appear when applied.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Right Column: Interactive Android Frame -->
+      <main class="lg:col-span-7 flex flex-col items-center">
+        <div id="phone-shell" class="p-2.5 rounded-[44px] bg-[var(--card)] border border-[var(--border)] shadow-xl">
+          <div id="phone" class="phone-frame app-light border border-[var(--border)]">
+            <!-- Android Status Bar -->
+            <div class="px-6 pt-3 pb-2 flex items-center justify-between text-xs select-none shrink-0" style="color: var(--app-ink-muted);">
+              <span class="font-medium tabular-nums">19:12</span>
+              <div class="w-4 h-4 rounded-full" style="background: var(--app-divider);"></div>
+              <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+                <svg class="w-4 h-3.5" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="18" height="10" rx="2"/><rect x="3.5" y="5.5" width="11" height="5" rx="0.8" fill="currentColor" stroke="none"/><path d="M21 6.5v3" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+
+            <!-- Dynamic Screen Viewport -->
+            <div id="phone-screen" class="flex-1 flex flex-col min-h-0 relative overflow-hidden"></div>
+
+            <!-- Android Gesture Pill -->
+            <div class="py-2 flex justify-center shrink-0" style="background: var(--app-bg);">
+              <div class="w-28 h-1 rounded-full" style="background: var(--app-divider);"></div>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-3 text-center">
+          Interactive: open the Filter & Sort sheet to test the 2-level Category and Online Store pickers, or switch categories inside "New Review".
+        </p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORY_TREE = [
+      { name: 'Restaurant', entryType: 'place', subs: [] },
+      { name: 'Bar', entryType: 'place', subs: ['Cocktail Bar', 'Craft Beer Bar', 'Wine Bar', 'Pub'] },
+      { name: 'Cafe', entryType: 'place', subs: [] },
+      { name: 'Dish', entryType: 'item', subs: ['Sushi', 'Pizza', 'Burger', 'Pasta', 'Mexican', 'Ramen', 'Tapas', 'Seafood'] },
+      { name: 'Beer', entryType: 'item', subs: [] },
+      { name: 'Wine', entryType: 'item', subs: ['Red', 'White', 'Rose', 'Sparkling'] },
+      { name: 'Coffee', entryType: 'item', subs: [] },
+      { name: 'Drink', entryType: 'item', subs: ['Cocktail', 'Spirit', 'Tea'] },
+      { name: 'Dessert', entryType: 'item', subs: ['Pastry', 'Ice Cream', 'Cake'] }
+    ];
+
+    const REVIEWS = [
+      {
+        id: 'rev-osteria',
+        entryType: 'place',
+        title: 'Osteria Mozza',
+        parentCategory: 'Restaurant',
+        subCategory: null,
+        rating: 4.5,
+        placeName: 'Osteria Mozza',
+        address: 'Rua da Escola Politecnica 42, Lisbon',
+        orderSource: 'In-Person',
+        dateCreated: 'Dec 10, 2026',
+        dateUpdated: 'Dec 11, 2026',
+        notes: 'Warm lighting, attentive staff without hovering. Came with friends on a Thursday night; book the counter near the mozzarella bar if going as two.',
+        photoBg: 'var(--app-photo-1)',
+        photoCount: 3,
+        photoLabel: 'Dining room & counter',
+        extras: [
+          { label: 'Cuisine', value: 'Italian' },
+          { label: 'Ambiance', value: '5 / 5' },
+          { label: 'Service', value: '4.5 / 5' },
+          { label: 'Price Tier', value: '$$$' }
+        ],
+        linkedPlates: ['rev-burrata', 'rev-negroni']
+      },
+      {
+        id: 'rev-burrata',
+        entryType: 'item',
+        title: 'Truffle Burrata & Grilled Sourdough',
+        parentCategory: 'Dish',
+        subCategory: 'Pasta',
+        rating: 5.0,
+        placeName: 'Osteria Mozza',
+        parentReviewId: 'rev-osteria',
+        orderSource: 'In-Person',
+        dateCreated: 'Dec 10, 2026',
+        dateUpdated: 'Dec 10, 2026',
+        notes: 'Creamy center with restrained black truffle aroma, not overpowering. Char on the sourdough balanced the richness perfectly.',
+        photoBg: 'var(--app-photo-3)',
+        photoCount: 2,
+        photoLabel: 'Burrata close-up',
+        extras: [
+          { label: 'Price', value: 'EUR 18' },
+          { label: 'Portion', value: 'Shareable' },
+          { label: 'Course', value: 'Starter' },
+          { label: 'Dietary', value: 'Vegetarian' }
+        ]
+      },
+      {
+        id: 'rev-sushi',
+        entryType: 'item',
+        title: 'Salmon & Toro Nigiri Set (14pc)',
+        parentCategory: 'Dish',
+        subCategory: 'Sushi',
+        rating: 4.5,
+        placeName: 'Koi Sushi Lab',
+        orderSource: 'Uber Eats',
+        dateCreated: 'Dec 8, 2026',
+        dateUpdated: 'Dec 8, 2026',
+        notes: 'Rice stayed slightly warm and intact despite delivery. Toro melted cleanly; ginger and wasabi packed separately.',
+        photoBg: 'var(--app-photo-2)',
+        photoCount: 2,
+        photoLabel: 'Nigiri box',
+        extras: [
+          { label: 'Price', value: 'EUR 24' },
+          { label: 'Portion', value: 'Regular' },
+          { label: 'Pieces', value: '14' },
+          { label: 'Freshness', value: '5 / 5' }
+        ]
+      },
+      {
+        id: 'rev-beer',
+        entryType: 'item',
+        title: 'Westmalle Trappist Tripel',
+        parentCategory: 'Beer',
+        subCategory: null,
+        rating: 4.5,
+        placeName: 'Beerwulf',
+        placeWebsite: 'https://www.beerwulf.com',
+        orderSource: 'Online Store',
+        dateCreated: 'Dec 5, 2026',
+        dateUpdated: 'Dec 5, 2026',
+        notes: 'Dry, peppery finish with ripe pear notes and a dense lasting foam. Easily hides the 9.5% ABV. Best served slightly chilled, not ice-cold.',
+        photoBg: 'var(--app-photo-4)',
+        photoCount: 1,
+        photoLabel: 'Chalice pour',
+        extras: [
+          { label: 'Brewery', value: 'Brouwerij der Trappisten' },
+          { label: 'Style', value: 'Belgian Tripel' },
+          { label: 'ABV', value: '9.5%' },
+          { label: 'Serving', value: '330ml Bottle' }
+        ]
+      },
+      {
+        id: 'rev-bar',
+        entryType: 'place',
+        title: 'Red Frog Speakeasy',
+        parentCategory: 'Bar',
+        subCategory: 'Cocktail Bar',
+        rating: 4.5,
+        placeName: 'Red Frog Speakeasy',
+        address: 'Praca da Alegria 66B, Lisbon',
+        orderSource: 'In-Person',
+        dateCreated: 'Dec 4, 2026',
+        dateUpdated: 'Dec 4, 2026',
+        notes: 'Intimate speakeasy atmosphere, thoughtful seasonal cocktail menu, and knowledgeable bartenders.',
+        photoBg: 'var(--app-photo-4)',
+        photoCount: 2,
+        photoLabel: 'Bar counter',
+        extras: [
+          { label: 'Ambiance', value: '5 / 5' },
+          { label: 'Drink Selection', value: '5 / 5' },
+          { label: 'Service', value: '4.5 / 5' },
+          { label: 'Price Tier', value: '$$$' }
+        ],
+        linkedPlates: []
+      },
+      {
+        id: 'rev-negroni',
+        entryType: 'item',
+        title: 'Negroni Sbagliato',
+        parentCategory: 'Drink',
+        subCategory: 'Cocktail',
+        rating: 4.0,
+        placeName: 'Osteria Mozza',
+        parentReviewId: 'rev-osteria',
+        orderSource: 'In-Person',
+        dateCreated: 'Dec 10, 2026',
+        dateUpdated: 'Dec 10, 2026',
+        notes: 'Crisp prosecco lift, nice bitter orange peel balance. Great aperitivo before starters.',
+        photoBg: 'var(--app-photo-1)',
+        photoCount: 1,
+        photoLabel: 'Rocks glass',
+        extras: [
+          { label: 'Base', value: 'Campari & Prosecco' },
+          { label: 'Sweetness', value: 'Balanced' },
+          { label: 'Price', value: 'EUR 12' }
+        ]
+      },
+      {
+        id: 'rev-coffee',
+        entryType: 'item',
+        title: 'Ethiopia Guji (V60 Pour Over)',
+        parentCategory: 'Coffee',
+        subCategory: null,
+        rating: 5.0,
+        placeName: 'Fabrica Coffee Roasters',
+        orderSource: 'In-Person',
+        dateCreated: 'Dec 2, 2026',
+        dateUpdated: 'Dec 2, 2026',
+        notes: 'Jasmine and white peach clarity as it cooled. Clean acidity with zero bitterness.',
+        photoBg: 'var(--app-photo-3)',
+        photoCount: 1,
+        photoLabel: 'V60 carafe',
+        extras: [
+          { label: 'Roaster', value: 'Fabrica' },
+          { label: 'Roast', value: 'Light' },
+          { label: 'Method', value: 'V60 Pour Over' }
+        ]
+      },
+      {
+        id: 'rev-coffee-beans',
+        entryType: 'item',
+        title: 'Colombia Huila Whole Bean (250g)',
+        parentCategory: 'Coffee',
+        subCategory: null,
+        rating: 4.5,
+        placeName: 'NOMAD Coffee Shop',
+        placeWebsite: 'https://nomadcoffee.es',
+        orderSource: 'Online Store',
+        dateCreated: 'Dec 1, 2026',
+        dateUpdated: 'Dec 1, 2026',
+        notes: 'Sweet caramel and red berry notes on V60. Freshly roasted 4 days before arrival.',
+        photoBg: 'var(--app-photo-2)',
+        photoCount: 1,
+        photoLabel: 'Coffee bag',
+        extras: [
+          { label: 'Roaster', value: 'NOMAD' },
+          { label: 'Roast', value: 'Light' },
+          { label: 'Method', value: 'V60 Pour Over' }
+        ]
+      }
+    ];
+
+    const PLACES = [
+      {
+        name: 'Osteria Mozza',
+        type: 'Restaurant',
+        address: 'Rua da Escola Politecnica 42, Lisbon',
+        placeRating: 4.5,
+        reviewCount: 3,
+        restaurantReviewId: 'rev-osteria',
+        lastVisited: 'Dec 10, 2026'
+      },
+      {
+        name: 'Koi Sushi Lab',
+        type: 'Restaurant · Delivery',
+        address: 'Av. da Liberdade 118, Lisbon',
+        placeRating: 4.5,
+        reviewCount: 1,
+        restaurantReviewId: null,
+        lastVisited: 'Dec 8, 2026'
+      },
+      {
+        name: 'Beerwulf',
+        type: 'Online Store',
+        address: 'https://www.beerwulf.com',
+        isOnline: true,
+        placeRating: 4.5,
+        reviewCount: 1,
+        restaurantReviewId: null,
+        lastVisited: 'Dec 5, 2026'
+      },
+      {
+        name: 'NOMAD Coffee Shop',
+        type: 'Online Store',
+        address: 'https://nomadcoffee.es',
+        isOnline: true,
+        placeRating: 4.5,
+        reviewCount: 1,
+        restaurantReviewId: null,
+        lastVisited: 'Dec 1, 2026'
+      },
+      {
+        name: 'Red Frog Speakeasy',
+        type: 'Bar · Cocktail Bar',
+        address: 'Praca da Alegria 66B, Lisbon',
+        placeRating: 4.5,
+        reviewCount: 1,
+        restaurantReviewId: 'rev-bar',
+        lastVisited: 'Dec 4, 2026'
+      },
+      {
+        name: 'Fabrica Coffee Roasters',
+        type: 'Cafe',
+        address: 'Rua das Portas de Santo Antao 136',
+        placeRating: 5.0,
+        reviewCount: 1,
+        restaurantReviewId: null,
+        lastVisited: 'Dec 2, 2026'
+      }
+    ];
+
+    const BASE_FIELDS = {
+      Restaurant: [
+        { label: 'Cuisine', placeholder: 'e.g. Italian, Japanese, Tapas' },
+        { label: 'Ambiance (1-5)', placeholder: 'e.g. 4.5' },
+        { label: 'Service (1-5)', placeholder: 'e.g. 4.5' },
+        { label: 'Price Tier', placeholder: '$ / $$ / $$$ / $$$$' }
+      ],
+      Bar: [
+        { label: 'Ambiance (1-5)', placeholder: 'e.g. 5.0' },
+        { label: 'Drink Selection (1-5)', placeholder: 'e.g. 4.5' },
+        { label: 'Service (1-5)', placeholder: 'e.g. 4.5' },
+        { label: 'Price Tier', placeholder: '$ / $$ / $$$ / $$$$' }
+      ],
+      Cafe: [
+        { label: 'Ambiance (1-5)', placeholder: 'e.g. 4.5' },
+        { label: 'Coffee Quality (1-5)', placeholder: 'e.g. 5.0' },
+        { label: 'Wi-Fi / Work Friendly', placeholder: 'Yes / No' }
+      ],
+      Dish: [
+        { label: 'Price', placeholder: 'e.g. EUR 18' },
+        { label: 'Portion', placeholder: 'Small / Regular / Shareable' },
+        { label: 'Course', placeholder: 'Starter / Main / Side' }
+      ],
+      Beer: [
+        { label: 'Brewery', placeholder: 'e.g. Brouwerij der Trappisten' },
+        { label: 'Style', placeholder: 'e.g. Belgian Tripel, IPA, Lager' },
+        { label: 'ABV (%)', placeholder: 'e.g. 9.5%' },
+        { label: 'Serving', placeholder: 'Draft / Bottle / Can' }
+      ],
+      Wine: [
+        { label: 'Winery', placeholder: 'e.g. Niepoort' },
+        { label: 'Varietal', placeholder: 'e.g. Touriga Nacional' },
+        { label: 'Vintage', placeholder: 'e.g. 2021' }
+      ],
+      Coffee: [
+        { label: 'Roaster', placeholder: 'e.g. Fabrica' },
+        { label: 'Roast Level', placeholder: 'Light / Medium / Dark' },
+        { label: 'Brew Method', placeholder: 'Espresso / V60 / Flat White' }
+      ],
+      Drink: [
+        { label: 'Base / Spirit', placeholder: 'e.g. Gin, Campari, Rum' },
+        { label: 'Sweetness', placeholder: 'Dry / Balanced / Sweet' },
+        { label: 'Price', placeholder: 'e.g. EUR 12' }
+      ],
+      Dessert: [
+        { label: 'Sweetness', placeholder: 'Subtle / Balanced / Rich' },
+        { label: 'Price', placeholder: 'e.g. EUR 7' }
+      ]
+    };
+
+    const SUB_FIELDS = {
+      Sushi: [
+        { label: 'Pieces', placeholder: 'e.g. 14' },
+        { label: 'Freshness (1-5)', placeholder: 'e.g. 5' }
+      ],
+      Pizza: [
+        { label: 'Style', placeholder: 'Neapolitan / NY / Roman' },
+        { label: 'Crust (1-5)', placeholder: 'e.g. 4.5' }
+      ],
+      Mexican: [
+        { label: 'Spice Level (1-5)', placeholder: 'e.g. 3' }
+      ],
+      Ramen: [
+        { label: 'Broth', placeholder: 'Tonkotsu / Shoyu / Miso' },
+        { label: 'Spice Level (1-5)', placeholder: 'e.g. 2' }
+      ],
+      Burger: [
+        { label: 'Patty Type', placeholder: 'Smash / Dry-aged / Veggie' },
+        { label: 'Doneness', placeholder: 'Medium-rare / Medium / Well' }
+      ]
+    };
+
+    const SCREENS = [
+      {
+        id: 'journal',
+        label: '1. Journal Feed',
+        badge: 'Home',
+        title: 'Minimalist Journal Feed',
+        notes: [
+          'Uncluttered header with Search bar and Filter & Sort button (no crowded horizontal category ribbon).',
+          'Active filter chips (such as "Dish > Sushi x") appear cleanly below search only when a filter is active.',
+          'Each entry displays its category trail alongside place and order source.'
+        ]
+      },
+      {
+        id: 'filter-sheet',
+        label: '2. Filter & Sort Sheet',
+        badge: 'Hierarchy',
+        title: 'Filter & Sort Bottom Sheet (Category & Ordered From Hierarchy)',
+        notes: [
+          'Category filtering uses a 2-level hierarchy with sub-categories expanding directly under their own section (Places or Food & Drinks).',
+          'Ordered From works the same way: tapping "Online Store" expands a sub-tray of every online store you have ordered from (for example, Beerwulf or NOMAD Coffee Shop).',
+          'Selecting "All Online Stores" returns all online-store reviews; picking a specific store narrows directly to that store.'
+        ]
+      },
+      {
+        id: 'detail-restaurant',
+        label: '3. Restaurant / Bar Detail',
+        badge: 'Linked Plates',
+        title: 'Restaurant & Bar Review + Linked Plates',
+        notes: [
+          'Shows venue-specific attributes (Cuisine, Ambiance, Drink Selection, Service, Price Tier).',
+          'Lists every plate and drink reviewed during that visit with a quick "+ Add item" action.',
+          'Tapping any linked plate opens its own independent food review.'
+        ]
+      },
+      {
+        id: 'detail-item',
+        label: '4. Food / Drink Detail',
+        badge: 'Plate / Online',
+        title: 'Food & Drink Review Detail',
+        notes: [
+          'Use the Plate / Delivery / Online Store switcher in the top bar to compare all three flows.',
+          'Online stores (like Beerwulf) act as Places with a clickable website URL, distinct from delivery platforms like Uber Eats.',
+          'Displays both parent and sub-category context plus Created and Updated timestamps.'
+        ]
+      },
+      {
+        id: 'places',
+        label: '5. Places Directory',
+        badge: 'Venues & Stores',
+        title: 'Places Directory (Physical & Online Stores)',
+        notes: [
+          'Lists physical restaurants, bars, cafes, and online stores together with clear type labels.',
+          'Online stores display their website URL; physical venues display their street address.',
+          'Tapping any place opens its venue review and all linked dishes or drinks.'
+        ]
+      },
+      {
+        id: 'compose',
+        label: '6. Add / Edit Review',
+        badge: '2-Level Picker',
+        title: 'New Review Composer',
+        notes: [
+          'Consistent 2-level Category -> Sub-category picker (try selecting "Dish" and then "Sushi" or "Pizza").',
+          'Dynamic fields automatically inherit parent fields (from Dish) and append sub-category fields (from Sushi or Pizza).',
+          'Supports linking to a physical venue, a restaurant/bar visit, or an online store with a website URL.'
+        ]
+      }
+    ];
+
+    const state = {
+      theme: 'light',
+      screen: 'journal',
+      selectedReviewId: 'rev-beer',
+      searchQuery: '',
+      filterParentCategory: 'All',
+      filterSubCategory: 'All',
+      sortBy: 'recent',
+      filterSource: 'All',
+      filterOnlineStore: 'All',
+      sheetOpen: false,
+      composeEntryType: 'item',
+      composeParentCategory: 'Dish',
+      composeSubCategory: 'Sushi',
+      composeRating: 4.5,
+      composeOrderSource: 'Uber Eats'
+    };
+
+    const ICON = {
+      search: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+      sliders: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>`,
+      plus: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+      back: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+      pin: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`,
+      globe: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`,
+      bag: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>`,
+      star: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3 6.2 20.4l1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"/></svg>`,
+      chevron: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`,
+      book: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z"/><path d="M8 7h8M8 11h6"/></svg>`,
+      store: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>`,
+      camera: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+      link: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+      corner: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v10a2 2 0 0 0 2 2h10"/><path d="m14 12 4 4-4 4"/></svg>`
+    };
+
+    function formatCategory(r) {
+      return r.subCategory ? `${r.parentCategory} › ${r.subCategory}` : r.parentCategory;
+    }
+
+    function setAppTheme(mode) {
+      state.theme = mode;
+      const phone = document.getElementById('phone');
+      phone.classList.remove('app-light', 'app-dark');
+      phone.classList.add(mode === 'dark' ? 'app-dark' : 'app-light');
+      updateThemeButtons();
+    }
+
+    function updateThemeButtons() {
+      const l = document.getElementById('btn-theme-light');
+      const d = document.getElementById('btn-theme-dark');
+      if (state.theme === 'light') {
+        l.className = 'px-3 py-1.5 rounded-md font-medium transition bg-[var(--primary)] text-[var(--primary-foreground)]';
+        d.className = 'px-3 py-1.5 rounded-md font-medium transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      } else {
+        d.className = 'px-3 py-1.5 rounded-md font-medium transition bg-[var(--primary)] text-[var(--primary-foreground)]';
+        l.className = 'px-3 py-1.5 rounded-md font-medium transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      }
+    }
+
+    function goScreen(id, reviewId) {
+      if (id === 'filter-sheet') {
+        state.screen = 'filter-sheet';
+        state.sheetOpen = true;
+        if (state.filterParentCategory === 'All') {
+          state.filterParentCategory = 'Dish';
+          state.filterSubCategory = 'All';
+        }
+      } else {
+        state.screen = id;
+        state.sheetOpen = false;
+      }
+      if (reviewId) state.selectedReviewId = reviewId;
+      renderAll();
+    }
+
+    function closeSheet() {
+      state.sheetOpen = false;
+      if (state.screen === 'filter-sheet') state.screen = 'journal';
+      renderAll();
+    }
+
+    function openReview(id) {
+      const rev = REVIEWS.find(r => r.id === id);
+      if (!rev) return;
+      state.selectedReviewId = id;
+      state.screen = rev.entryType === 'place' ? 'detail-restaurant' : 'detail-item';
+      state.sheetOpen = false;
+      renderAll();
+    }
+
+    function selectFilterParent(cat) {
+      state.filterParentCategory = cat;
+      state.filterSubCategory = 'All';
+      renderPhone();
+    }
+
+    function selectFilterSource(src) {
+      state.filterSource = src;
+      state.filterOnlineStore = 'All';
+      renderPhone();
+    }
+
+    function getActiveFilterCount() {
+      let n = 0;
+      if (state.filterParentCategory !== 'All') n++;
+      if (state.filterSource !== 'All') n++;
+      if (state.sortBy !== 'recent') n++;
+      return n;
+    }
+
+    function getFilteredReviews() {
+      let list = [...REVIEWS];
+      if (state.filterParentCategory !== 'All') {
+        list = list.filter(r => r.parentCategory === state.filterParentCategory);
+        if (state.filterSubCategory !== 'All') {
+          list = list.filter(r => r.subCategory === state.filterSubCategory);
+        }
+      }
+      if (state.filterSource !== 'All') {
+        list = list.filter(r => r.orderSource === state.filterSource);
+        if (state.filterSource === 'Online Store' && state.filterOnlineStore !== 'All') {
+          list = list.filter(r => r.placeName === state.filterOnlineStore);
+        }
+      }
+      if (state.searchQuery.trim()) {
+        const q = state.searchQuery.toLowerCase();
+        list = list.filter(r =>
+          r.title.toLowerCase().includes(q) ||
+          r.parentCategory.toLowerCase().includes(q) ||
+          (r.subCategory && r.subCategory.toLowerCase().includes(q)) ||
+          (r.placeName && r.placeName.toLowerCase().includes(q)) ||
+          (r.orderSource && r.orderSource.toLowerCase().includes(q))
+        );
+      }
+      if (state.sortBy === 'rating') {
+        list.sort((a, b) => b.rating - a.rating);
+      } else if (state.sortBy === 'alpha') {
+        list.sort((a, b) => a.title.localeCompare(b.title));
+      }
+      return list;
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('screen-nav');
+      nav.innerHTML = SCREENS.map(s => {
+        const active = s.id === state.screen;
+        return `
+          <button onclick="goScreen('${s.id}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-sm transition ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'hover:bg-[var(--background)] text-[var(--foreground)]'}">
+            <span>${s.label}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full ${active ? 'bg-black/15 text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}">${s.badge}</span>
+          </button>
+        `;
+      }).join('');
+
+      const cur = SCREENS.find(s => s.id === state.screen) || SCREENS[0];
+      document.getElementById('screen-notes').innerHTML = `
+        <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">UX Intent</div>
+        <div class="text-sm font-semibold text-[var(--foreground)]">${cur.title}</div>
+        <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)] list-disc pl-4 leading-relaxed">
+          ${cur.notes.map(n => `<li>${n}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    function renderBottomBar(activeTab) {
+      const tab = (id, label, icon, targetScreen) => {
+        const isActive = activeTab === id;
+        return `
+          <button onclick="goScreen('${targetScreen}')" class="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 transition" style="color: ${isActive ? 'var(--app-ink)' : 'var(--app-ink-faint)'};">
+            <div class="px-4 py-1 rounded-full transition" style="background: ${isActive ? 'var(--app-surface-subtle)' : 'transparent'};">
+              ${icon}
+            </div>
+            <span class="text-xs ${isActive ? 'font-medium' : ''}">${label}</span>
+          </button>
+        `;
+      };
+      return `
+        <div class="shrink-0 flex items-center border-t" style="background: var(--app-bg); border-color: var(--app-divider);">
+          ${tab('journal', 'Journal', ICON.book, 'journal')}
+          ${tab('places', 'Places', ICON.store, 'places')}
+          ${tab('compose', 'Log', ICON.plus, 'compose')}
+        </div>
+      `;
+    }
+
+    function renderJournal() {
+      const items = getFilteredReviews();
+      const activeFiltersCount = getActiveFilterCount();
+
+      const activePills = [];
+      if (state.filterParentCategory !== 'All') {
+        const label = state.filterSubCategory !== 'All'
+          ? `${state.filterParentCategory} › ${state.filterSubCategory}`
+          : state.filterParentCategory;
+        activePills.push(`
+          <button onclick="state.filterParentCategory='All';state.filterSubCategory='All';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1.5 shrink-0" style="background: var(--app-chip-active-bg); color: var(--app-chip-active-fg);">
+            <span>${label}</span><span class="opacity-70">✕</span>
+          </button>
+        `);
+      }
+      if (state.filterSource !== 'All') {
+        const srcLabel = (state.filterSource === 'Online Store' && state.filterOnlineStore !== 'All')
+          ? `Online Store › ${state.filterOnlineStore}`
+          : state.filterSource;
+        activePills.push(`
+          <button onclick="state.filterSource='All';state.filterOnlineStore='All';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1.5 shrink-0" style="background: var(--app-chip-bg); color: var(--app-chip-fg);">
+            <span>${srcLabel}</span><span class="opacity-70">✕</span>
+          </button>
+        `);
+      }
+      if (state.sortBy !== 'recent') {
+        const sortLabel = { rating: 'Highest rated', updated: 'Recently updated', alpha: 'A-Z' }[state.sortBy];
+        activePills.push(`
+          <button onclick="state.sortBy='recent';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1.5 shrink-0" style="background: var(--app-chip-bg); color: var(--app-chip-fg);">
+            <span>Sort: ${sortLabel}</span><span class="opacity-70">✕</span>
+          </button>
+        `);
+      }
+
+      const rowsHtml = items.length === 0 ? `
+        <div class="py-16 text-center space-y-1.5">
+          <div class="text-sm font-medium" style="color: var(--app-ink);">No matching reviews</div>
+          <div class="text-xs" style="color: var(--app-ink-muted);">Try clearing a filter or searching another name.</div>
+        </div>
+      ` : items.map(r => {
+        const subtitleParts = [];
+        if (r.placeName && r.entryType !== 'place') subtitleParts.push(r.placeName);
+        if (r.orderSource && r.orderSource !== 'In-Person') subtitleParts.push(r.orderSource);
+        if (r.entryType === 'place' && r.linkedPlates && r.linkedPlates.length > 0) subtitleParts.push(`${r.linkedPlates.length} linked plates`);
+
+        return `
+          <button onclick="openReview('${r.id}')" class="w-full text-left py-4 flex gap-3.5 items-start border-b transition active:opacity-70" style="border-color: var(--app-divider);">
+            <div class="w-16 h-16 rounded-xl shrink-0 flex items-end justify-end p-1.5" style="background: ${r.photoBg};">
+              ${r.photoCount > 1 ? `<span class="text-[11px] px-1.5 py-0.5 rounded-md font-medium" style="background: rgba(0,0,0,0.45); color: #fff;">${r.photoCount}</span>` : ''}
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-sm font-medium leading-snug truncate" style="color: var(--app-ink);">${r.title}</div>
+                <div class="flex items-center gap-1 shrink-0 text-xs font-semibold tabular-nums" style="color: var(--app-star);">
+                  ${ICON.star}
+                  <span>${r.rating.toFixed(1)}</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" style="color: var(--app-ink-muted);">
+                <span class="px-1.5 py-0.5 rounded" style="background: var(--app-surface-subtle); color: var(--app-ink-muted);">${formatCategory(r)}</span>
+                ${subtitleParts.length ? `<span class="truncate">${subtitleParts.join(' · ')}</span>` : ''}
+              </div>
+              <p class="text-xs line-clamp-1 pt-0.5" style="color: var(--app-ink-faint);">${r.notes}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const selectedCatNode = CATEGORY_TREE.find(c => c.name === state.filterParentCategory);
+      const placeCats = CATEGORY_TREE.filter(c => c.entryType === 'place');
+      const itemCats = CATEGORY_TREE.filter(c => c.entryType === 'item');
+      const renderSubTray = (node) => `
+        <div class="p-3 rounded-xl border space-y-2 mt-2" style="background: var(--app-bg); border-color: var(--app-divider);">
+          <div class="flex items-center gap-1.5 text-xs font-medium" style="color: var(--app-ink-muted);">
+            ${ICON.corner}
+            <span>${node.name} sub-categories</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="state.filterSubCategory='All';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium transition" style="background: ${state.filterSubCategory==='All' ? 'var(--app-chip-active-bg)' : 'var(--app-surface)'}; color: ${state.filterSubCategory==='All' ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'}; border: 1px solid var(--app-divider);">All ${node.name}</button>
+            ${node.subs.map(sub => {
+              const subActive = state.filterSubCategory === sub;
+              return `
+                <button onclick="state.filterSubCategory='${sub}';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium transition" style="background: ${subActive ? 'var(--app-chip-active-bg)' : 'var(--app-surface)'}; color: ${subActive ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'}; border: 1px solid var(--app-divider);">${sub}</button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      const sheetHtml = state.sheetOpen ? `
+        <div class="absolute inset-0 z-20 flex flex-col justify-end" style="background: var(--app-scrim);" onclick="if(event.target===this){closeSheet();}">
+          <div class="rounded-t-3xl border-t max-h-[84%] flex flex-col" style="background: var(--app-surface); border-color: var(--app-divider);">
+            <div class="px-5 pt-3 pb-3 space-y-3 shrink-0 border-b" style="border-color: var(--app-divider);">
+              <div class="w-10 h-1 rounded-full mx-auto" style="background: var(--app-divider);"></div>
+              <div class="flex items-center justify-between">
+                <div class="text-base font-semibold" style="color: var(--app-ink);">Filter & Sort</div>
+                <button onclick="state.sortBy='recent';state.filterSource='All';state.filterOnlineStore='All';state.filterParentCategory='All';state.filterSubCategory='All';renderPhone();" class="text-xs font-medium" style="color: var(--app-ink-muted);">Reset all</button>
+              </div>
+            </div>
+
+            <div class="overflow-y-auto phone-scroll px-5 py-4 space-y-5">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-muted);">Category</span>
+                  <button onclick="selectFilterParent('All')" class="text-xs font-medium" style="color: ${state.filterParentCategory==='All' ? 'var(--app-ink)' : 'var(--app-ink-faint)'};">${state.filterParentCategory==='All' ? 'Showing all' : 'All categories'}</button>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="text-xs" style="color: var(--app-ink-faint);">Places</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${placeCats.map(c => {
+                      const active = state.filterParentCategory === c.name;
+                      return `
+                        <button onclick="selectFilterParent('${c.name}')" class="px-3 py-1.5 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">
+                          ${c.name}${c.subs.length ? ' ▾' : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                  ${selectedCatNode && selectedCatNode.entryType === 'place' && selectedCatNode.subs.length > 0 ? renderSubTray(selectedCatNode) : ''}
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="text-xs" style="color: var(--app-ink-faint);">Food & Drinks</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${itemCats.map(c => {
+                      const active = state.filterParentCategory === c.name;
+                      return `
+                        <button onclick="selectFilterParent('${c.name}')" class="px-3 py-1.5 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">
+                          ${c.name}${c.subs.length ? ' ▾' : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                  ${selectedCatNode && selectedCatNode.entryType === 'item' && selectedCatNode.subs.length > 0 ? renderSubTray(selectedCatNode) : ''}
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-3 border-t" style="border-color: var(--app-divider);">
+                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-muted);">Ordered from</div>
+                <div class="flex flex-wrap gap-1.5 text-xs">
+                  ${['All', 'In-Person', 'Uber Eats', 'Glovo', 'Online Store', 'Amazon'].map(src => {
+                    const active = state.filterSource === src;
+                    const hasStores = src === 'Online Store' && PLACES.some(p => p.isOnline);
+                    return `
+                      <button onclick="selectFilterSource('${src}')" class="px-3 py-1.5 rounded-full font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${src}${hasStores ? ' ▾' : ''}</button>
+                    `;
+                  }).join('')}
+                </div>
+                ${state.filterSource === 'Online Store' ? `
+                  <div class="p-3 rounded-xl border space-y-2 mt-2" style="background: var(--app-bg); border-color: var(--app-divider);">
+                    <div class="flex items-center gap-1.5 text-xs font-medium" style="color: var(--app-ink-muted);">
+                      ${ICON.corner}
+                      <span>Online stores</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button onclick="state.filterOnlineStore='All';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium transition" style="background: ${state.filterOnlineStore==='All' ? 'var(--app-chip-active-bg)' : 'var(--app-surface)'}; color: ${state.filterOnlineStore==='All' ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'}; border: 1px solid var(--app-divider);">All Online Stores</button>
+                      ${PLACES.filter(p => p.isOnline).map(store => {
+                        const storeActive = state.filterOnlineStore === store.name;
+                        return `
+                          <button onclick="state.filterOnlineStore='${store.name}';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium transition" style="background: ${storeActive ? 'var(--app-chip-active-bg)' : 'var(--app-surface)'}; color: ${storeActive ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'}; border: 1px solid var(--app-divider);">${store.name}</button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="space-y-2 pt-3 border-t" style="border-color: var(--app-divider);">
+                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-muted);">Sort by</div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  ${[
+                    ['recent', 'Most recent'],
+                    ['rating', 'Highest rated'],
+                    ['updated', 'Recently updated'],
+                    ['alpha', 'Name (A-Z)']
+                  ].map(([val, lbl]) => `
+                    <button onclick="state.sortBy='${val}';renderPhone();" class="px-3 py-2.5 rounded-xl text-left font-medium border transition" style="background: ${state.sortBy===val ? 'var(--app-chip-active-bg)' : 'var(--app-bg)'}; color: ${state.sortBy===val ? 'var(--app-chip-active-fg)' : 'var(--app-ink)'}; border-color: var(--app-divider);">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t shrink-0" style="border-color: var(--app-divider);">
+              <button onclick="closeSheet();" class="w-full py-3 rounded-xl text-sm font-medium" style="background: var(--app-accent); color: var(--app-accent-fg);">
+                Show ${items.length} ${items.length === 1 ? 'review' : 'reviews'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <div class="flex-1 flex flex-col min-h-0 relative">
+          <div class="px-5 pt-2 pb-3 space-y-3 shrink-0">
+            <div class="flex items-baseline justify-between">
+              <h2 class="text-2xl font-semibold tracking-tight" style="color: var(--app-ink);">Journal</h2>
+              <span class="text-xs tabular-nums" style="color: var(--app-ink-muted);">${items.length} entries</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-xl border" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink-muted);">
+                ${ICON.search}
+                <input
+                  id="journal-search"
+                  type="text"
+                  value="${state.searchQuery}"
+                  oninput="state.searchQuery=this.value;renderPhone(true);"
+                  placeholder="Food, category, or place..."
+                  class="bg-transparent w-full text-xs focus:outline-none"
+                  style="color: var(--app-ink);"
+                />
+                ${state.searchQuery ? `<button onclick="state.searchQuery='';renderPhone();" class="text-xs px-1" style="color: var(--app-ink-faint);">✕</button>` : ''}
+              </div>
+              <button onclick="state.sheetOpen=true;state.screen='filter-sheet';renderAll();" class="relative px-3 py-2.5 rounded-xl border flex items-center gap-1.5 text-xs font-medium transition" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);" title="Filter & Sort">
+                ${ICON.sliders}
+                <span>Filter</span>
+                ${activeFiltersCount > 0 ? `<span class="w-4 h-4 rounded-full text-[10px] font-semibold flex items-center justify-center" style="background: var(--app-accent); color: var(--app-accent-fg);">${activeFiltersCount}</span>` : ''}
+              </button>
+            </div>
+
+            ${activePills.length > 0 ? `
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                ${activePills.join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="flex-1 overflow-y-auto phone-scroll px-5 pb-20">
+            ${rowsHtml}
+          </div>
+
+          <button onclick="goScreen('compose')" class="absolute bottom-4 right-5 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition active:scale-95" style="background: var(--app-accent); color: var(--app-accent-fg);" title="New review">
+            ${ICON.plus}
+          </button>
+
+          ${sheetHtml}
+        </div>
+        ${renderBottomBar('journal')}
+      `;
+    }
+
+    function renderRestaurantDetail() {
+      const r = REVIEWS.find(x => x.id === state.selectedReviewId && x.entryType === 'place') || REVIEWS.find(x => x.id === 'rev-osteria');
+      const linked = REVIEWS.filter(x => x.parentReviewId === r.id);
+
+      return `
+        <div class="flex-1 flex flex-col min-h-0">
+          <div class="px-4 py-2.5 flex items-center justify-between shrink-0 border-b" style="border-color: var(--app-divider);">
+            <button onclick="goScreen('journal')" class="p-1.5 -ml-1 rounded-lg flex items-center gap-1 text-xs font-medium" style="color: var(--app-ink);">
+              ${ICON.back}<span>Journal</span>
+            </button>
+            <div class="flex items-center gap-1">
+              ${[
+                ['rev-osteria', 'Restaurant'],
+                ['rev-bar', 'Bar']
+              ].map(([id, lbl]) => `
+                <button onclick="state.selectedReviewId='${id}';renderPhone();" class="px-2 py-1 rounded-md text-xs transition" style="background: ${r.id===id ? 'var(--app-chip-active-bg)' : 'var(--app-surface-subtle)'}; color: ${r.id===id ? 'var(--app-chip-active-fg)' : 'var(--app-ink-muted)'};">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto phone-scroll px-5 py-5 space-y-6">
+            <div class="flex gap-2.5 overflow-x-auto no-scrollbar">
+              <div class="w-64 h-40 rounded-2xl shrink-0 p-3 flex flex-col justify-end" style="background: ${r.photoBg};">
+                <span class="text-xs px-2 py-0.5 rounded-md self-start" style="background: rgba(0,0,0,0.4); color: #fff;">1 / ${r.photoCount} · ${r.photoLabel}</span>
+              </div>
+              <div class="w-40 h-40 rounded-2xl shrink-0 p-3 flex flex-col justify-end" style="background: var(--app-photo-2);">
+                <span class="text-xs px-2 py-0.5 rounded-md self-start" style="background: rgba(0,0,0,0.4); color: #fff;">2 / ${r.photoCount}</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-xs font-medium px-2 py-0.5 rounded" style="background: var(--app-surface-subtle); color: var(--app-ink-muted);">${formatCategory(r)}</span>
+                  <h2 class="text-xl font-semibold tracking-tight mt-1.5" style="color: var(--app-ink);">${r.title}</h2>
+                </div>
+                <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl font-semibold text-sm tabular-nums" style="background: var(--app-surface-subtle); color: var(--app-star);">
+                  ${ICON.star}<span>${r.rating.toFixed(1)}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs" style="color: var(--app-ink-muted);">
+                ${ICON.pin}<span>${r.address}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-px rounded-xl overflow-hidden border" style="background: var(--app-divider); border-color: var(--app-divider);">
+              ${r.extras.map(ex => `
+                <div class="p-3" style="background: var(--app-surface);">
+                  <div class="text-xs" style="color: var(--app-ink-faint);">${ex.label}</div>
+                  <div class="text-sm font-medium mt-0.5" style="color: var(--app-ink);">${ex.value}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-faint);">Notes</div>
+              <p class="text-sm leading-relaxed" style="color: var(--app-ink);">${r.notes}</p>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t" style="border-color: var(--app-divider);">
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-muted);">Plates & Drinks Here (${linked.length})</div>
+                <button onclick="state.composeEntryType='item';state.composeParentCategory='Dish';state.composeSubCategory='Pasta';goScreen('compose');" class="text-xs font-medium px-2.5 py-1 rounded-lg" style="background: var(--app-surface-subtle); color: var(--app-ink);">+ Add item</button>
+              </div>
+              ${linked.length > 0 ? `
+                <div class="divide-y rounded-xl border overflow-hidden" style="border-color: var(--app-divider); background: var(--app-surface);">
+                  ${linked.map(p => `
+                    <button onclick="openReview('${p.id}')" class="w-full p-3 flex items-center justify-between gap-3 text-left transition active:opacity-70" style="border-color: var(--app-divider);">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-lg shrink-0" style="background: ${p.photoBg};"></div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-medium truncate" style="color: var(--app-ink);">${p.title}</div>
+                          <div class="text-xs" style="color: var(--app-ink-muted);">${formatCategory(p)} · ${p.extras[0]?.value || ''}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-xs font-semibold tabular-nums" style="color: var(--app-star);">${p.rating.toFixed(1)}</span>
+                        <span style="color: var(--app-ink-faint);">${ICON.chevron}</span>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="p-4 rounded-xl border border-dashed text-center text-xs" style="border-color: var(--app-divider); color: var(--app-ink-faint);">
+                  No individual drinks or plates logged for this visit yet.
+                </div>
+              `}
+            </div>
+
+            <div class="pt-2 border-t flex justify-between text-xs" style="border-color: var(--app-divider); color: var(--app-ink-faint);">
+              <span>Created ${r.dateCreated}</span>
+              <span>Updated ${r.dateUpdated}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderItemDetail() {
+      const sampleItems = REVIEWS.filter(r => r.entryType === 'item');
+      const r = sampleItems.find(x => x.id === state.selectedReviewId) || sampleItems[0];
+
+      return `
+        <div class="flex-1 flex flex-col min-h-0">
+          <div class="px-4 py-2.5 flex items-center justify-between shrink-0 border-b" style="border-color: var(--app-divider);">
+            <button onclick="goScreen('journal')" class="p-1.5 -ml-1 rounded-lg flex items-center gap-1 text-xs font-medium" style="color: var(--app-ink);">
+              ${ICON.back}<span>Journal</span>
+            </button>
+            <div class="flex items-center gap-1">
+              ${[
+                ['rev-burrata', 'Plate'],
+                ['rev-sushi', 'Delivery'],
+                ['rev-beer', 'Online Store']
+              ].map(([id, lbl]) => `
+                <button onclick="state.selectedReviewId='${id}';renderPhone();" class="px-2 py-1 rounded-md text-xs transition" style="background: ${r.id===id ? 'var(--app-chip-active-bg)' : 'var(--app-surface-subtle)'}; color: ${r.id===id ? 'var(--app-chip-active-fg)' : 'var(--app-ink-muted)'};">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto phone-scroll px-5 py-5 space-y-5">
+            <div class="w-full h-44 rounded-2xl p-3 flex items-end justify-between" style="background: ${r.photoBg};">
+              <span class="text-xs px-2 py-0.5 rounded-md" style="background: rgba(0,0,0,0.4); color: #fff;">${r.photoLabel}</span>
+              <span class="text-xs px-2 py-0.5 rounded-md" style="background: rgba(0,0,0,0.4); color: #fff;">1 / ${r.photoCount}</span>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-medium px-2 py-0.5 rounded" style="background: var(--app-surface-subtle); color: var(--app-ink-muted);">${formatCategory(r)}</span>
+                    ${r.orderSource && r.orderSource !== 'In-Person' ? `
+                      <span class="text-xs px-2 py-0.5 rounded inline-flex items-center gap-1" style="background: var(--app-surface-subtle); color: var(--app-ink-muted);">
+                        ${ICON.bag}<span>${r.orderSource}</span>
+                      </span>
+                    ` : ''}
+                  </div>
+                  <h2 class="text-xl font-semibold tracking-tight leading-snug" style="color: var(--app-ink);">${r.title}</h2>
+                </div>
+                <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl font-semibold text-sm tabular-nums shrink-0" style="background: var(--app-surface-subtle); color: var(--app-star);">
+                  ${ICON.star}<span>${r.rating.toFixed(1)}</span>
+                </div>
+              </div>
+
+              ${r.placeName ? `
+                <button onclick="${r.parentReviewId ? `openReview('${r.parentReviewId}')` : `goScreen('places')`}" class="w-full p-3 rounded-xl border flex items-center justify-between text-left transition active:opacity-70" style="background: var(--app-surface); border-color: var(--app-divider);">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span style="color: var(--app-ink-muted);">${r.parentReviewId ? ICON.link : (r.placeWebsite ? ICON.globe : ICON.pin)}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs" style="color: var(--app-ink-faint);">${r.parentReviewId ? 'Linked restaurant review' : (r.placeWebsite ? 'Online store · opens website' : 'Place')}</div>
+                      <div class="text-sm font-medium truncate" style="color: var(--app-ink);">${r.placeName}</div>
+                      ${r.placeWebsite ? `<div class="text-xs truncate" style="color: var(--app-ink-muted);">${r.placeWebsite}</div>` : ''}
+                    </div>
+                  </div>
+                  <span style="color: var(--app-ink-faint);">${ICON.chevron}</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-faint);">${r.subCategory || r.parentCategory} Details</div>
+              <div class="grid grid-cols-2 gap-px rounded-xl overflow-hidden border" style="background: var(--app-divider); border-color: var(--app-divider);">
+                ${r.extras.map(ex => `
+                  <div class="p-3" style="background: var(--app-surface);">
+                    <div class="text-xs" style="color: var(--app-ink-faint);">${ex.label}</div>
+                    <div class="text-sm font-medium mt-0.5" style="color: var(--app-ink);">${ex.value}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-faint);">Notes</div>
+              <p class="text-sm leading-relaxed" style="color: var(--app-ink);">${r.notes}</p>
+            </div>
+
+            <div class="pt-3 border-t flex justify-between text-xs" style="border-color: var(--app-divider); color: var(--app-ink-faint);">
+              <span>Created ${r.dateCreated}</span>
+              <span>Updated ${r.dateUpdated}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlaces() {
+      return `
+        <div class="flex-1 flex flex-col min-h-0">
+          <div class="px-5 pt-2 pb-3 space-y-3 shrink-0">
+            <div class="flex items-baseline justify-between">
+              <h2 class="text-2xl font-semibold tracking-tight" style="color: var(--app-ink);">Places</h2>
+              <span class="text-xs tabular-nums" style="color: var(--app-ink-muted);">${PLACES.length} saved</span>
+            </div>
+            <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink-muted);">
+              ${ICON.search}
+              <span class="text-xs" style="color: var(--app-ink-faint);">Search restaurants, bars, online stores...</span>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto phone-scroll px-5">
+            ${PLACES.map(p => `
+              <button onclick="${p.restaurantReviewId ? `openReview('${p.restaurantReviewId}')` : `goScreen('journal')`}" class="w-full py-4 text-left flex items-start justify-between gap-3 border-b transition active:opacity-70" style="border-color: var(--app-divider);">
+                <div class="space-y-1 min-w-0">
+                  <div class="text-sm font-medium" style="color: var(--app-ink);">${p.name}</div>
+                  <div class="text-xs" style="color: var(--app-ink-muted);">${p.type} · ${p.reviewCount} ${p.reviewCount === 1 ? 'review' : 'reviews'}</div>
+                  <div class="flex items-center gap-1.5 text-xs truncate" style="color: var(--app-ink-faint);">
+                    ${p.isOnline ? ICON.globe : ICON.pin}<span class="truncate">${p.address}</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                  <div class="flex items-center gap-1 text-xs font-semibold tabular-nums" style="color: var(--app-star);">
+                    ${ICON.star}<span>${p.placeRating.toFixed(1)}</span>
+                  </div>
+                  <span class="text-xs" style="color: var(--app-ink-faint);">${p.lastVisited}</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        ${renderBottomBar('places')}
+      `;
+    }
+
+    function renderCompose() {
+      const parentOptions = CATEGORY_TREE.filter(c => c.entryType === state.composeEntryType);
+      if (!parentOptions.some(c => c.name === state.composeParentCategory)) {
+        state.composeParentCategory = parentOptions[0].name;
+        state.composeSubCategory = parentOptions[0].subs[0] || null;
+      }
+      const activeParent = parentOptions.find(c => c.name === state.composeParentCategory);
+      if (state.composeSubCategory && !activeParent.subs.includes(state.composeSubCategory)) {
+        state.composeSubCategory = null;
+      }
+
+      const inheritedFields = (BASE_FIELDS[activeParent.name] || []).map(f => ({ ...f, source: activeParent.name }));
+      const extraSubFields = state.composeSubCategory ? (SUB_FIELDS[state.composeSubCategory] || []).map(f => ({ ...f, source: state.composeSubCategory })) : [];
+      const allFields = [...inheritedFields, ...extraSubFields];
+      const ratings = [1, 2, 3, 3.5, 4, 4.5, 5];
+
+      return `
+        <div class="flex-1 flex flex-col min-h-0">
+          <div class="px-4 py-2.5 flex items-center justify-between shrink-0 border-b" style="border-color: var(--app-divider);">
+            <button onclick="goScreen('journal')" class="text-xs font-medium px-2 py-1" style="color: var(--app-ink-muted);">Cancel</button>
+            <span class="text-sm font-semibold" style="color: var(--app-ink);">New Review</span>
+            <button onclick="goScreen('journal')" class="text-xs font-semibold px-3 py-1.5 rounded-lg" style="background: var(--app-accent); color: var(--app-accent-fg);">Save</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto phone-scroll px-5 py-4 space-y-5">
+            <div class="grid grid-cols-2 p-1 rounded-xl" style="background: var(--app-surface-subtle);">
+              <button onclick="state.composeEntryType='item';state.composeParentCategory='Dish';state.composeSubCategory='Sushi';renderPhone();" class="py-2 rounded-lg text-xs font-medium transition" style="background: ${state.composeEntryType==='item' ? 'var(--app-surface)' : 'transparent'}; color: ${state.composeEntryType==='item' ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">Food / Drink</button>
+              <button onclick="state.composeEntryType='place';state.composeParentCategory='Restaurant';state.composeSubCategory=null;renderPhone();" class="py-2 rounded-lg text-xs font-medium transition" style="background: ${state.composeEntryType==='place' ? 'var(--app-surface)' : 'transparent'}; color: ${state.composeEntryType==='place' ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">Place (Restaurant / Bar)</button>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Category</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${parentOptions.map(cat => {
+                  const active = state.composeParentCategory === cat.name;
+                  return `
+                    <button onclick="state.composeParentCategory='${cat.name}';state.composeSubCategory=null;renderPhone();" class="px-3 py-1.5 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${cat.name}</button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${activeParent.subs.length > 0 ? `
+                <div class="p-3 rounded-xl border space-y-2" style="background: var(--app-surface); border-color: var(--app-divider);">
+                  <div class="flex items-center gap-1.5 text-xs" style="color: var(--app-ink-muted);">
+                    ${ICON.corner}
+                    <span>Sub-category <span style="color: var(--app-ink-faint);">(optional)</span></span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="state.composeSubCategory=null;renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium transition" style="background: ${state.composeSubCategory===null ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${state.composeSubCategory===null ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">General</button>
+                    ${activeParent.subs.map(sub => {
+                      const active = state.composeSubCategory === sub;
+                      return `
+                        <button onclick="state.composeSubCategory='${sub}';renderPhone();" class="px-2.5 py-1 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${sub}</button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">${state.composeEntryType === 'place' ? 'Venue name' : 'Food or drink name'}</div>
+              <div class="px-3.5 py-2.5 rounded-xl border text-sm" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);">
+                ${state.composeEntryType === 'place'
+                  ? (state.composeParentCategory === 'Bar' ? 'Red Frog Speakeasy' : 'Osteria Mozza')
+                  : (state.composeSubCategory === 'Sushi' ? 'Salmon & Toro Nigiri Set' : state.composeParentCategory === 'Beer' ? 'Westmalle Trappist Tripel' : 'Truffle Burrata')}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium" style="color: var(--app-ink-muted);">Rating</span>
+                <span class="text-xs font-semibold tabular-nums" style="color: var(--app-star);">${state.composeRating.toFixed(1)} / 5.0</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${ratings.map(v => `
+                  <button onclick="state.composeRating=${v};renderPhone();" class="flex-1 py-2 rounded-lg text-xs font-medium tabular-nums border transition" style="background: ${state.composeRating===v ? 'var(--app-chip-active-bg)' : 'var(--app-surface)'}; color: ${state.composeRating===v ? 'var(--app-chip-active-fg)' : 'var(--app-ink-muted)'}; border-color: var(--app-divider);">${v}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Photos</div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-16 h-16 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 text-xs" style="border-color: var(--app-ink-faint); color: var(--app-ink-muted);">
+                  ${ICON.camera}
+                  <span>Add</span>
+                </div>
+                <div class="w-16 h-16 rounded-xl" style="background: var(--app-photo-2);"></div>
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-1 border-t" style="border-color: var(--app-divider);">
+              <div class="space-y-1.5 pt-2">
+                <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Place ${state.composeEntryType === 'item' ? '(restaurant, bar, or online store)' : ''}</div>
+                <div class="px-3.5 py-2.5 rounded-xl border flex items-center justify-between text-xs" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink-muted);">
+                  <span class="flex items-center gap-2">${state.composeParentCategory === 'Beer' ? ICON.globe : ICON.pin}<span>${state.composeParentCategory === 'Beer' ? 'Beerwulf (beerwulf.com)' : 'Koi Sushi Lab'}</span></span>
+                  ${ICON.chevron}
+                </div>
+              </div>
+
+              ${state.composeEntryType === 'item' ? `
+                <div class="space-y-2">
+                  <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Ordered from (platform · optional)</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${['In-Person', 'Uber Eats', 'Glovo', 'Online Store', 'Amazon', '+ Custom'].map(src => {
+                      const active = state.composeOrderSource === src;
+                      return `
+                        <button onclick="state.composeOrderSource='${src}';renderPhone();" class="px-2.5 py-1.5 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${src}</button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t" style="border-color: var(--app-divider);">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider" style="color: var(--app-ink-muted);">${state.composeSubCategory ? `${activeParent.name} › ${state.composeSubCategory}` : activeParent.name} Fields</span>
+                <span class="text-xs" style="color: var(--app-ink-faint);">Optional</span>
+              </div>
+              <div class="space-y-2.5">
+                ${allFields.map(f => `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                      <span style="color: var(--app-ink-muted);">${f.label}</span>
+                      ${state.composeSubCategory ? `<span class="text-[11px]" style="color: var(--app-ink-faint);">${f.source}</span>` : ''}
+                    </div>
+                    <div class="px-3 py-2 rounded-xl border text-xs" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink-faint);">${f.placeholder}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pb-4">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Notes</div>
+              <div class="px-3.5 py-3 rounded-xl border text-xs h-20" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink-faint);">
+                Tasting notes, who you went with, what to order next time...
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPhone(preserveSearchFocus = false) {
+      const container = document.getElementById('phone-screen');
+      let html = '';
+      if (state.screen === 'journal' || state.screen === 'filter-sheet') html = renderJournal();
+      else if (state.screen === 'detail-restaurant') html = renderRestaurantDetail();
+      else if (state.screen === 'detail-item') html = renderItemDetail();
+      else if (state.screen === 'places') html = renderPlaces();
+      else if (state.screen === 'compose') html = renderCompose();
+
+      container.innerHTML = html;
+
+      if (preserveSearchFocus) {
+        const input = document.getElementById('journal-search');
+        if (input) {
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+        }
+      }
+    }
+
+    function renderAll() {
+      updateThemeButtons();
+      renderSidebar();
+      renderPhone();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
