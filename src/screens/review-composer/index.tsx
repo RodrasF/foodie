@@ -563,7 +563,7 @@ export function ReviewComposerScreen({
               {(
                 [
                   ['item', 'Food / Drink'],
-                  ['place', 'Place (Restaurant / Bar)'],
+                  ['place', 'Place'],
                 ] as const
               ).map(([type, label]) => {
                 const active = entryType === type;
@@ -710,7 +710,7 @@ export function ReviewComposerScreen({
           {/* Name */}
           <View style={styles.fieldGroup}>
             <ThemedText variant="subhead" tone="muted">
-              {entryType === 'place' ? 'Venue name' : 'Food or drink name'}
+              {entryType === 'place' ? 'Place name' : 'Food or drink name'}
             </ThemedText>
             <TextInput
               value={title}
@@ -811,9 +811,7 @@ export function ReviewComposerScreen({
           >
             <View style={styles.sectionHeaderRow}>
               <ThemedText variant="subhead" tone="muted">
-                {entryType === 'item'
-                  ? 'Place (restaurant, bar, or online store)'
-                  : 'Place'}
+                Place
               </ThemedText>
               <Pressable
                 accessibilityRole="button"
@@ -1042,7 +1040,7 @@ export function ReviewComposerScreen({
             {activeVenueReviews.length > 0 ? (
               <View style={styles.fieldGroup}>
                 <ThemedText variant="caption" tone="muted">
-                  Link to restaurant / bar review (optional)
+                  Link to place review (optional)
                 </ThemedText>
                 <View style={styles.chipWrap}>
                   <Pressable
