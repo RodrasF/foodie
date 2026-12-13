@@ -46,8 +46,9 @@ npm run android
 │   ├── components/      # Shared UI primitives and colocated tests
 │   ├── db/              # SQLite + Drizzle schema, migrations, seed data, FTS5 search, and repositories
 │   ├── hooks/           # Shared React hooks (theme, etc.)
-│   ├── screens/         # Screen implementations and colocated tests
-│   └── theme/           # Light & Dark Mode design tokens (colors, spacing, radius, typography)
+│   ├── screens/         # Screen implementations (Journal, Places, Review Detail, Composer, Settings)
+│   ├── theme/           # Light & Dark Mode design tokens (colors, spacing, radius, typography)
+│   └── utils/           # Photo storage, GPS/Nominatim location helper, formatting, and tests
 ├── app.json             # Expo configuration (Android-first)
 ├── CONTRIBUTING.md      # Branching, Conventional Commits, PR checks, and doc rules
 └── jest.config.js       # Jest + jest-expo test configuration

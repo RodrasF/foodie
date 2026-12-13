@@ -66,7 +66,7 @@ export function SettingsScreen() {
                 >
                   <ThemedText
                     variant="subhead"
-                    tone={selected ? 'accentForeground' : 'primary'}
+                    tone={selected ? 'chipActiveForeground' : 'chipForeground'}
                     style={styles.themeLabel}
                   >
                     {option.label}

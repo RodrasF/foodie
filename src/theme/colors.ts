@@ -16,6 +16,7 @@ export interface ThemeColors {
   chipForeground: string;
   chipActiveBackground: string;
   chipActiveForeground: string;
+  scrim: string;
   destructive: string;
 }
 
@@ -35,23 +36,25 @@ export const palette: Record<ColorScheme, ThemeColors> = {
     chipForeground: '#4C4944',
     chipActiveBackground: '#1F1E1C',
     chipActiveForeground: '#FAF9F7',
+    scrim: 'rgba(20, 19, 18, 0.36)',
     destructive: '#B33A3A',
   },
   dark: {
-    background: '#121211',
-    surface: '#1B1A18',
-    surfaceSubtle: '#242220',
+    background: '#121212',
+    surface: '#1B1B1B',
+    surfaceSubtle: '#242424',
     ink: '#F2EFEA',
     inkMuted: '#9E9991',
-    inkFaint: '#6F6B64',
-    divider: '#2B2926',
+    inkFaint: '#73706B',
+    divider: '#2C2C2C',
     accent: '#EAE6DF',
     accentForeground: '#141413',
     rating: '#D4A359',
-    chipBackground: '#242220',
+    chipBackground: '#242424',
     chipForeground: '#B8B3AA',
     chipActiveBackground: '#EAE6DF',
     chipActiveForeground: '#141413',
+    scrim: 'rgba(0, 0, 0, 0.62)',
     destructive: '#E06C6C',
   },
 };
