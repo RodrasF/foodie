@@ -1,5 +1,11 @@
 # foodie
 
+[![CI](https://github.com/RodrasF/foodie/actions/workflows/ci.yml/badge.svg)](https://github.com/RodrasF/foodie/actions/workflows/ci.yml)
+[![Security Scans](https://github.com/RodrasF/foodie/actions/workflows/security.yml/badge.svg)](https://github.com/RodrasF/foodie/actions/workflows/security.yml)
+[![Android APK](https://github.com/RodrasF/foodie/actions/workflows/android-release.yml/badge.svg)](https://github.com/RodrasF/foodie/actions/workflows/android-release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/RodrasF/foodie?label=Android%20APK)](https://github.com/RodrasF/foodie/releases/latest)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/RodrasF/foodie/badge)](https://scorecard.dev/viewer/?uri=github.com/RodrasF/foodie)
+
 A minimalist, local-first Android app built with React Native, Expo, and TypeScript to track every food and drink experience (restaurants, bars, individual plates, deliveries, and online store orders).
 
 ## Features (V1)
@@ -58,6 +64,13 @@ Required GitHub Actions repository secrets:
 - `ANDROID_KEYSTORE_PASSWORD`: Keystore password
 - `ANDROID_KEY_ALIAS`: Signing key alias
 - `ANDROID_KEY_PASSWORD`: Signing key password
+
+## Security & Supply-Chain Hardening
+
+- **npm install hardening ([.npmrc](.npmrc)):** Disables third-party lifecycle scripts (`ignore-scripts=true`) and requires a 7-day release cooldown (`min-release-age=7`) before installing newly published npm versions.
+- **Automated security scans ([.github/workflows/security.yml](.github/workflows/security.yml)):** Runs GitHub CodeQL (`javascript-typescript` and `actions`), PR Dependency Review (blocking high/critical vulnerabilities), production `npm audit --omit=dev --audit-level=high`, and **OpenSSF Scorecard** (publishing live supply-chain health scores to GitHub Security and the README badge).
+- **Socket.dev behavioral scanning ([socket.yml](socket.yml)):** Configured to scan `package.json` and `package-lock.json` changes for supply-chain red flags once the [Socket Security GitHub App](https://github.com/apps/socket-security) is installed on the repository.
+- **Dependabot ([.github/dependabot.yml](.github/dependabot.yml)):** Opens grouped weekly PRs on Saturdays with a 7-day release cooldown for both `npm` packages and SHA-pinned GitHub Actions, alongside GitHub Dependabot Security Updates and Secret Scanning with Push Protection.
 
 ## Project Structure
 
