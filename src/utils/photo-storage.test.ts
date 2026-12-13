@@ -173,7 +173,7 @@ describe('photo-storage', () => {
 
     expect(manipState.manipulate).toHaveBeenCalledWith(
       'file:///camera/capture.jpg',
-      { maxWidth: 1440 },
+      { maxWidth: 1440, maxHeight: 1440 },
     );
     expect(fsState.events).toEqual([
       'copy:start:file:///app/cache/temp-1.jpg->file:///app/files/photos/photo-123.jpg',

@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { generateId } from '@/db/id';
 
 const PHOTOS_DIR_NAME = 'photos';
-const MAX_PHOTO_WIDTH = 1440;
+const MAX_PHOTO_EDGE = 1440;
 const PHOTO_COMPRESS_QUALITY = 0.82;
 
 export interface SavedLocalPhoto {
@@ -34,7 +34,8 @@ export async function saveImageLocally(
   sourceUri: string,
 ): Promise<SavedLocalPhoto> {
   const context = ImageManipulator.manipulate(sourceUri, {
-    maxWidth: MAX_PHOTO_WIDTH,
+    maxWidth: MAX_PHOTO_EDGE,
+    maxHeight: MAX_PHOTO_EDGE,
   });
   let rendered: Awaited<ReturnType<typeof context.renderAsync>> | null = null;
   let saved: Awaited<

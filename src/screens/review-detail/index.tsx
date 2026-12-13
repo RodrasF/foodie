@@ -1,11 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { type ComponentRef, useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Linking,
+  Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,19 +29,45 @@ import {
   formatShortDate,
   normalizeWebsiteUrl,
 } from '@/utils/format';
+import { computeDetailPhotoHeight } from '@/utils/photo-layout';
 import { deleteLocalPhoto, resolvePhotoUri } from '@/utils/photo-storage';
 
 export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router = useRouter();
   const db = useFoodieDb();
   const photoWidth = Math.max(240, windowWidth - spacing.screen * 2);
-  const photoHeight = Math.round(photoWidth * 0.72);
 
   const [review, setReview] = useState<ReviewDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const viewerInitialIndexRef = useRef(0);
+  const viewerScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+
+  const openPhotoViewer = (index: number) => {
+    viewerInitialIndexRef.current = index;
+    setViewerIndex(index);
+  };
+
+  const photoHeight = computeDetailPhotoHeight(
+    photoWidth,
+    review?.photos ?? [],
+  );
+
+  const handleViewerScrollEnd = (
+    event: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
+    if (!review || review.photos.length === 0 || windowWidth <= 0) {
+      return;
+    }
+    const nextIndex = Math.round(
+      event.nativeEvent.contentOffset.x / windowWidth,
+    );
+    const clamped = Math.max(0, Math.min(review.photos.length - 1, nextIndex));
+    setViewerIndex(clamped);
+  };
 
   const loadReview = useCallback(async () => {
     try {
@@ -150,7 +179,10 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
         >
           {/* Photo gallery */}
           {review.photos.length === 1 ? (
-            <View
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="View full photo"
+              onPress={() => openPhotoViewer(0)}
               style={[
                 styles.photoFrame,
                 {
@@ -165,7 +197,7 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
                 style={styles.photoImage}
                 contentFit="cover"
               />
-            </View>
+            </Pressable>
           ) : review.photos.length > 1 ? (
             <ScrollView
               horizontal
@@ -176,8 +208,11 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
               contentContainerStyle={styles.photoStrip}
             >
               {review.photos.map((photo, index) => (
-                <View
+                <Pressable
                   key={photo.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View photo ${index + 1} of ${review.photos.length}`}
+                  onPress={() => openPhotoViewer(index)}
                   style={[
                     styles.photoFrame,
                     {
@@ -197,7 +232,7 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
                       {`${index + 1} / ${review.photos.length}`}
                     </ThemedText>
                   </View>
-                </View>
+                </Pressable>
               ))}
             </ScrollView>
           ) : null}
@@ -532,6 +567,73 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
           </View>
         </ScrollView>
       )}
+
+      {/* Fullscreen uncropped photo viewer */}
+      <Modal
+        visible={viewerIndex !== null && Boolean(review?.photos.length)}
+        transparent={false}
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setViewerIndex(null)}
+      >
+        <View style={styles.viewerRoot}>
+          <View
+            style={[
+              styles.viewerHeader,
+              { paddingTop: insets.top + spacing.sm },
+            ]}
+          >
+            {review && review.photos.length > 1 && viewerIndex !== null ? (
+              <ThemedText variant="subhead" style={styles.viewerCounter}>
+                {`${viewerIndex + 1} / ${review.photos.length}`}
+              </ThemedText>
+            ) : (
+              <View />
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close photo viewer"
+              onPress={() => setViewerIndex(null)}
+              style={styles.viewerCloseBtn}
+            >
+              <MaterialIcons name="close" size={22} color="#FFFFFF" />
+            </Pressable>
+          </View>
+
+          {review && viewerIndex !== null ? (
+            <ScrollView
+              ref={viewerScrollRef}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onLayout={() => {
+                const startIdx = viewerInitialIndexRef.current;
+                if (startIdx > 0) {
+                  viewerScrollRef.current?.scrollTo({
+                    x: startIdx * windowWidth,
+                    y: 0,
+                    animated: false,
+                  });
+                }
+              }}
+              onMomentumScrollEnd={handleViewerScrollEnd}
+            >
+              {review.photos.map((photo) => (
+                <View
+                  key={photo.id}
+                  style={{ width: windowWidth, height: windowHeight }}
+                >
+                  <Image
+                    source={{ uri: resolvePhotoUri(photo.relativePath) }}
+                    style={styles.viewerImage}
+                    contentFit="contain"
+                  />
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -740,5 +842,42 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: spacing.base,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  viewerRoot: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  viewerHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.base,
+    paddingBottom: spacing.sm,
+  },
+  viewerCounter: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    backgroundColor: 'rgba(0, 0, 0, 0.52)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.full,
+    overflow: 'hidden',
+  },
+  viewerCloseBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.58)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewerImage: {
+    width: '100%',
+    height: '100%',
   },
 });
