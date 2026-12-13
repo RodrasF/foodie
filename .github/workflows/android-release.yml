@@ -1,18 +1,6 @@
 name: Build and Release Android APK
 
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - 'docs/**'
-      - 'README.md'
-      - 'CONTRIBUTING.md'
-      - 'SECURITY.md'
-      - '.github/dependabot.yml'
-      - '.github/workflows/pages.yml'
-      - '.github/workflows/security.yml'
-      - 'socket.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,8 +11,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-release:
+    name: Verify Release Eligibility
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      has_changes: ${{ steps.check.outputs.has_changes }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Check for unreleased commits
+        id: check
+        run: |
+          LATEST_TAG=$(git tag -l "v*.*.*" --sort=-v:refname | head -n 1)
+          if [ -n "$LATEST_TAG" ]; then
+            COMMIT_COUNT=$(git rev-list "${LATEST_TAG}..HEAD" --count)
+            echo "Latest release tag: ${LATEST_TAG} (${COMMIT_COUNT} new commit(s))"
+            if [ "$COMMIT_COUNT" -eq 0 ]; then
+              echo "has_changes=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::No new commits since ${LATEST_TAG}. Skipping release."
+              exit 0
+            fi
+          fi
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
   build-android-apk:
     name: Build & Publish Signed APK
+    needs: check-release
+    if: github.ref == 'refs/heads/main' && needs.check-release.outputs.has_changes == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
