@@ -247,31 +247,44 @@ export function JournalScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.pillsRow}
           >
-            {activePills.map((pill) => (
-              <Pressable
-                key={pill.key}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove filter ${pill.label}`}
-                onPress={pill.onClear}
-                style={[
-                  styles.activePill,
-                  { backgroundColor: colors.chipActiveBackground },
-                ]}
-              >
-                <ThemedText
-                  variant="caption"
-                  tone="accentForeground"
-                  style={styles.activePillText}
+            {activePills.map((pill) => {
+              const isPrimaryPill = pill.key === 'category';
+              return (
+                <Pressable
+                  key={pill.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove filter ${pill.label}`}
+                  onPress={pill.onClear}
+                  style={[
+                    styles.activePill,
+                    {
+                      backgroundColor: isPrimaryPill
+                        ? colors.chipActiveBackground
+                        : colors.chipBackground,
+                    },
+                  ]}
                 >
-                  {pill.label}
-                </ThemedText>
-                <MaterialIcons
-                  name="close"
-                  size={13}
-                  color={colors.chipActiveForeground}
-                />
-              </Pressable>
-            ))}
+                  <ThemedText
+                    variant="caption"
+                    tone={
+                      isPrimaryPill ? 'chipActiveForeground' : 'chipForeground'
+                    }
+                    style={styles.activePillText}
+                  >
+                    {pill.label}
+                  </ThemedText>
+                  <MaterialIcons
+                    name="close"
+                    size={13}
+                    color={
+                      isPrimaryPill
+                        ? colors.chipActiveForeground
+                        : colors.chipForeground
+                    }
+                  />
+                </Pressable>
+              );
+            })}
           </ScrollView>
         ) : null}
       </View>

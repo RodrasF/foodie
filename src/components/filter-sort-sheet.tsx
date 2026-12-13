@@ -126,7 +126,11 @@ export function FilterSortSheet({
         >
           <ThemedText
             variant="caption"
-            tone={filters.subCategoryId === null ? 'accentForeground' : 'muted'}
+            tone={
+              filters.subCategoryId === null
+                ? 'chipActiveForeground'
+                : 'chipForeground'
+            }
             style={styles.chipLabel}
           >
             All {node.name}
@@ -151,7 +155,7 @@ export function FilterSortSheet({
             >
               <ThemedText
                 variant="caption"
-                tone={active ? 'accentForeground' : 'muted'}
+                tone={active ? 'chipActiveForeground' : 'chipForeground'}
                 style={styles.chipLabel}
               >
                 {child.name}
@@ -173,7 +177,7 @@ export function FilterSortSheet({
       <View style={styles.overlay}>
         <Pressable
           accessibilityLabel="Close filter sheet"
-          style={styles.scrim}
+          style={[styles.scrim, { backgroundColor: colors.scrim }]}
           onPress={onClose}
         />
         <View
@@ -249,7 +253,7 @@ export function FilterSortSheet({
                       >
                         <ThemedText
                           variant="caption"
-                          tone={active ? 'accentForeground' : 'primary'}
+                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
                           style={styles.chipLabel}
                         >
                           {`${cat.name}${suffix}`}
@@ -290,7 +294,7 @@ export function FilterSortSheet({
                       >
                         <ThemedText
                           variant="caption"
-                          tone={active ? 'accentForeground' : 'primary'}
+                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
                           style={styles.chipLabel}
                         >
                           {`${cat.name}${suffix}`}
@@ -336,8 +340,8 @@ export function FilterSortSheet({
                     variant="caption"
                     tone={
                       filters.orderSourceId === null
-                        ? 'accentForeground'
-                        : 'primary'
+                        ? 'chipActiveForeground'
+                        : 'chipForeground'
                     }
                     style={styles.chipLabel}
                   >
@@ -366,7 +370,7 @@ export function FilterSortSheet({
                     >
                       <ThemedText
                         variant="caption"
-                        tone={active ? 'accentForeground' : 'primary'}
+                        tone={active ? 'chipActiveForeground' : 'chipForeground'}
                         style={styles.chipLabel}
                       >
                         {`${src.name}${suffix}`}
@@ -422,8 +426,8 @@ export function FilterSortSheet({
                         variant="caption"
                         tone={
                           filters.onlineStorePlaceId === null
-                            ? 'accentForeground'
-                            : 'muted'
+                            ? 'chipActiveForeground'
+                            : 'chipForeground'
                         }
                         style={styles.chipLabel}
                       >
@@ -454,7 +458,7 @@ export function FilterSortSheet({
                         >
                           <ThemedText
                             variant="caption"
-                            tone={active ? 'accentForeground' : 'muted'}
+                            tone={active ? 'chipActiveForeground' : 'chipForeground'}
                             style={styles.chipLabel}
                           >
                             {store.name}
@@ -500,7 +504,7 @@ export function FilterSortSheet({
                     >
                       <ThemedText
                         variant="subhead"
-                        tone={active ? 'accentForeground' : 'primary'}
+                        tone={active ? 'chipActiveForeground' : 'primary'}
                         style={styles.chipLabel}
                       >
                         {opt.label}
@@ -551,7 +555,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   sheet: {
     maxHeight: '85%',

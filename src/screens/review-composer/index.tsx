@@ -622,7 +622,7 @@ export function ReviewComposerScreen({
                   >
                     <ThemedText
                       variant="caption"
-                      tone={active ? 'accentForeground' : 'primary'}
+                      tone={active ? 'chipActiveForeground' : 'chipForeground'}
                       style={styles.chipText}
                     >
                       {cat.name}
@@ -669,7 +669,9 @@ export function ReviewComposerScreen({
                     <ThemedText
                       variant="caption"
                       tone={
-                        selectedSubId === null ? 'accentForeground' : 'primary'
+                        selectedSubId === null
+                          ? 'chipActiveForeground'
+                          : 'chipForeground'
                       }
                       style={styles.chipText}
                     >
@@ -694,7 +696,7 @@ export function ReviewComposerScreen({
                       >
                         <ThemedText
                           variant="caption"
-                          tone={active ? 'accentForeground' : 'primary'}
+                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
                           style={styles.chipText}
                         >
                           {sub.name}
@@ -839,7 +841,11 @@ export function ReviewComposerScreen({
               >
                 <ThemedText
                   variant="caption"
-                  tone={selectedPlaceId === null ? 'accentForeground' : 'primary'}
+                  tone={
+                    selectedPlaceId === null
+                      ? 'chipActiveForeground'
+                      : 'chipForeground'
+                  }
                   style={styles.chipText}
                 >
                   None
@@ -863,7 +869,7 @@ export function ReviewComposerScreen({
                   >
                     <ThemedText
                       variant="caption"
-                      tone={active ? 'accentForeground' : 'primary'}
+                      tone={active ? 'chipActiveForeground' : 'chipForeground'}
                       style={styles.chipText}
                     >
                       {place.name}
@@ -920,7 +926,7 @@ export function ReviewComposerScreen({
                       >
                         <ThemedText
                           variant="caption"
-                          tone={active ? 'accentForeground' : 'primary'}
+                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
                         >
                           {formatPlaceTypeLabel(type)}
                         </ThemedText>
@@ -1060,8 +1066,8 @@ export function ReviewComposerScreen({
                       variant="caption"
                       tone={
                         selectedParentReviewId === null
-                          ? 'accentForeground'
-                          : 'primary'
+                          ? 'chipActiveForeground'
+                          : 'chipForeground'
                       }
                     >
                       Standalone
@@ -1085,7 +1091,7 @@ export function ReviewComposerScreen({
                       >
                         <ThemedText
                           variant="caption"
-                          tone={active ? 'accentForeground' : 'primary'}
+                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
                         >
                           {`${vr.title} (${formatShortDate(vr.createdAt)})`}
                         </ThemedText>
@@ -1134,7 +1140,7 @@ export function ReviewComposerScreen({
                     >
                       <ThemedText
                         variant="caption"
-                        tone={active ? 'accentForeground' : 'primary'}
+                        tone={active ? 'chipActiveForeground' : 'chipForeground'}
                         style={styles.chipText}
                       >
                         {src.name}
@@ -1248,7 +1254,7 @@ export function ReviewComposerScreen({
                             >
                               <ThemedText
                                 variant="caption"
-                                tone={active ? 'accentForeground' : 'primary'}
+                                tone={active ? 'chipActiveForeground' : 'chipForeground'}
                               >
                                 {opt}
                               </ThemedText>
@@ -1276,7 +1282,7 @@ export function ReviewComposerScreen({
                             >
                               <ThemedText
                                 variant="caption"
-                                tone={active ? 'accentForeground' : 'primary'}
+                                tone={active ? 'chipActiveForeground' : 'chipForeground'}
                               >
                                 {opt}
                               </ThemedText>

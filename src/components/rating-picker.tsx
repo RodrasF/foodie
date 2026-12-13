@@ -131,7 +131,7 @@ export function RatingPicker({
               <MaterialIcons
                 name={iconName}
                 size={32}
-                color={filled ? colors.rating : colors.inkFaint}
+                color={filled ? colors.accent : colors.inkFaint}
               />
             </Pressable>
           );

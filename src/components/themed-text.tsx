@@ -3,7 +3,15 @@ import { Text, type TextProps } from 'react-native';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { typography, type TypographyVariant } from '@/theme';
 
-type TextTone = 'primary' | 'muted' | 'faint' | 'rating' | 'accentForeground' | 'destructive';
+type TextTone =
+  | 'primary'
+  | 'muted'
+  | 'faint'
+  | 'rating'
+  | 'accentForeground'
+  | 'chipForeground'
+  | 'chipActiveForeground'
+  | 'destructive';
 
 export interface ThemedTextProps extends TextProps {
   variant?: TypographyVariant;
@@ -24,6 +32,8 @@ export function ThemedText({
     faint: colors.inkFaint,
     rating: colors.rating,
     accentForeground: colors.accentForeground,
+    chipForeground: colors.chipForeground,
+    chipActiveForeground: colors.chipActiveForeground,
     destructive: colors.destructive,
   };
 
