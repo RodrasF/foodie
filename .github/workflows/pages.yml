@@ -1,0 +1,87 @@
+name: Deploy Docs to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare static site and docs manifest
+        run: |
+          mkdir -p _site
+          cp -R docs/. _site/
+          touch _site/.nojekyll
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          docs_root = Path("_site")
+
+          def extract_md_title(path: Path, fallback: str) -> str:
+              for line in path.read_text(encoding="utf-8").splitlines():
+                  stripped = line.strip()
+                  if stripped.startswith("# "):
+                      return stripped[2:].strip()
+              return fallback
+
+          def extract_html_title(path: Path, fallback: str) -> str:
+              text = path.read_text(encoding="utf-8")
+              match = re.search(r"<title>(.*?)</title>", text, re.IGNORECASE | re.DOTALL)
+              if match:
+                  return match.group(1).strip()
+              return fallback
+
+          mockups = []
+          mockups_dir = docs_root / "mockups"
+          if mockups_dir.exists():
+              for f in sorted(mockups_dir.glob("*.html")):
+                  rel = f.relative_to(docs_root).as_posix()
+                  label = extract_html_title(f, f.stem.replace("-", " ").title())
+                  mockups.append({"title": label, "path": rel})
+
+          docs = []
+          for f in sorted(docs_root.rglob("*.md")):
+              rel = f.relative_to(docs_root).as_posix()
+              title = extract_md_title(f, f.stem.replace("-", " ").title())
+              docs.append({"title": title, "path": rel})
+
+          manifest = {"mockups": mockups, "docs": docs}
+          (docs_root / "manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodie Documentation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAF9F7;
+      --surface: #FFFFFF;
+      --surface-subtle: #F2EFEA;
+      --ink: #1A1918;
+      --ink-muted: #6E6A63;
+      --ink-faint: #9B968E;
+      --border: #E7E3DC;
+      --accent: #1F1E1C;
+      --accent-fg: #FAF9F7;
+      --code-bg: #F3F0EA;
+    }
+    html.dark {
+      --bg: #121211;
+      --surface: #1B1A18;
+      --surface-subtle: #242220;
+      --ink: #F2EFEA;
+      --ink-muted: #9E9991;
+      --ink-faint: #6F6B64;
+      --border: #2B2926;
+      --accent: #EAE6DF;
+      --accent-fg: #141413;
+      --code-bg: #23211E;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    /* Clean Markdown Typography */
+    .md-content h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-top: 0;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .md-content h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+    }
+    .md-content h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .md-content p {
+      font-size: 0.9375rem;
+      line-height: 1.7;
+      color: var(--ink);
+      margin-bottom: 1rem;
+    }
+    .md-content ul, .md-content ol {
+      margin-bottom: 1rem;
+      padding-left: 1.5rem;
+      font-size: 0.9375rem;
+      line-height: 1.7;
+    }
+    .md-content ul { list-style-type: disc; }
+    .md-content ol { list-style-type: decimal; }
+    .md-content li { margin-bottom: 0.35rem; }
+    .md-content hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+    .md-content a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .md-content code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--code-bg);
+      padding: 0.15rem 0.35rem;
+      border-radius: 0.35rem;
+    }
+    .md-content pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      overflow-x: auto;
+      margin-bottom: 1.25rem;
+    }
+    .md-content pre code {
+      background: transparent;
+      padding: 0;
+      font-size: 0.825rem;
+      line-height: 1.6;
+    }
+    .md-content blockquote {
+      border-left: 3px solid var(--border);
+      padding-left: 1rem;
+      color: var(--ink-muted);
+      margin: 1rem 0;
+    }
+    .md-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      font-size: 0.875rem;
+      display: block;
+      overflow-x: auto;
+    }
+    .md-content th, .md-content td {
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .md-content th {
+      background: var(--surface-subtle);
+      font-weight: 600;
+    }
+    .mermaid-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 1.25rem;
+      margin: 1.25rem 0;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- Top Bar -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b" style="border-color: var(--border);">
+      <div>
+        <a href="#/" class="text-xl font-semibold tracking-tight hover:opacity-80">Foodie Docs</a>
+        <p class="text-sm mt-1" style="color: var(--ink-muted);">
+          Architecture Decision Records, data models, and interactive UI mockups.
+        </p>
+      </div>
+      <div class="flex items-center gap-3 self-start sm:self-auto">
+        <a href="https://github.com/RodrasF/foodie" target="_blank" rel="noopener noreferrer" class="text-xs px-3 py-1.5 rounded-lg border transition hover:opacity-80" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+          GitHub Repo
+        </a>
+        <div class="inline-flex rounded-lg p-1 border text-xs" style="background: var(--surface); border-color: var(--border);">
+          <button id="theme-light" onclick="setTheme('light')" class="px-2.5 py-1 rounded-md font-medium transition">Light</button>
+          <button id="theme-dark" onclick="setTheme('dark')" class="px-2.5 py-1 rounded-md font-medium transition">Dark</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Sidebar -->
+      <aside class="lg:col-span-3 space-y-5">
+        <div class="rounded-xl border p-4 space-y-4" style="background: var(--surface); border-color: var(--border);">
+          <div class="space-y-1.5">
+            <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--ink-faint);">Design Mockups</div>
+            <nav id="nav-mockups" class="space-y-1"></nav>
+          </div>
+          <div class="pt-3 border-t space-y-1.5" style="border-color: var(--border);">
+            <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--ink-faint);">Documents & ADRs</div>
+            <nav id="nav-docs" class="space-y-1"></nav>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Viewer -->
+      <main class="lg:col-span-9 min-w-0">
+        <div id="content-card" class="rounded-2xl border p-6 sm:p-8" style="background: var(--surface); border-color: var(--border);">
+          <div id="viewer-root" class="min-w-0"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_MANIFEST = {
+      mockups: [
+        { title: 'V1 Interactive UI Mockups', path: 'mockups/v1-mockups.html' }
+      ],
+      docs: [
+        { title: 'ADR 0001: V1 Architecture and Data Model', path: 'adr/0001-v1-architecture-and-data-model.md' }
+      ]
+    };
+
+    const state = {
+      theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+      manifest: FALLBACK_MANIFEST,
+      currentDocPath: null,
+      rawMarkdownCache: new Map()
+    };
+
+    function applyTheme() {
+      const root = document.documentElement;
+      root.classList.toggle('dark', state.theme === 'dark');
+
+      const btnLight = document.getElementById('theme-light');
+      const btnDark = document.getElementById('theme-dark');
+      if (state.theme === 'light') {
+        btnLight.style.background = 'var(--accent)';
+        btnLight.style.color = 'var(--accent-fg)';
+        btnDark.style.background = 'transparent';
+        btnDark.style.color = 'var(--ink-muted)';
+      } else {
+        btnDark.style.background = 'var(--accent)';
+        btnDark.style.color = 'var(--accent-fg)';
+        btnLight.style.background = 'transparent';
+        btnLight.style.color = 'var(--ink-muted)';
+      }
+
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: state.theme === 'dark' ? 'dark' : 'neutral',
+        securityLevel: 'loose'
+      });
+    }
+
+    function setTheme(mode) {
+      state.theme = mode;
+      applyTheme();
+      if (state.currentDocPath) {
+        renderDocument(state.currentDocPath);
+      }
+    }
+
+    function renderNav() {
+      const mockupsEl = document.getElementById('nav-mockups');
+      mockupsEl.innerHTML = state.manifest.mockups.map(item => `
+        <a href="${item.path}" class="flex items-center justify-between px-2.5 py-2 rounded-lg text-sm transition hover:opacity-80" style="color: var(--ink); background: var(--surface-subtle);">
+          <span class="truncate font-medium">${item.title}</span>
+          <span class="text-xs ml-2 shrink-0" style="color: var(--ink-muted);">Open</span>
+        </a>
+      `).join('');
+
+      const docsEl = document.getElementById('nav-docs');
+      docsEl.innerHTML = state.manifest.docs.map(item => {
+        const active = state.currentDocPath === item.path;
+        return `
+          <a href="#doc=${encodeURIComponent(item.path)}" class="block px-2.5 py-2 rounded-lg text-sm transition" style="background: ${active ? 'var(--accent)' : 'transparent'}; color: ${active ? 'var(--accent-fg)' : 'var(--ink)'}; font-weight: ${active ? '500' : '400'};">
+            ${item.title}
+          </a>
+        `;
+      }).join('');
+    }
+
+    function renderHome() {
+      state.currentDocPath = null;
+      renderNav();
+      const root = document.getElementById('viewer-root');
+      root.innerHTML = `
+        <div class="space-y-6">
+          <div class="space-y-2">
+            <h1 class="text-2xl font-semibold tracking-tight">Welcome to Foodie Docs</h1>
+            <p class="text-sm leading-relaxed" style="color: var(--ink-muted);">
+              Browse interactive UI prototypes and Architecture Decision Records directly from the repository. Markdown documents render with live tables and Mermaid entity relationship diagrams.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${state.manifest.mockups.map(m => `
+              <a href="${m.path}" class="block rounded-xl border p-5 space-y-2 transition hover:opacity-85" style="background: var(--bg); border-color: var(--border);">
+                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--ink-faint);">Interactive Mockup</div>
+                <div class="text-base font-semibold">${m.title}</div>
+                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">
+                  Explore Light & Dark Mode Android screens, hierarchical category and online store filters, and restaurant-to-plate linking.
+                </p>
+              </a>
+            `).join('')}
+
+            ${state.manifest.docs.map(d => `
+              <a href="#doc=${encodeURIComponent(d.path)}" class="block rounded-xl border p-5 space-y-2 transition hover:opacity-85" style="background: var(--bg); border-color: var(--border);">
+                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--ink-faint);">Documentation</div>
+                <div class="text-base font-semibold">${d.title}</div>
+                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">
+                  Rendered Markdown with Mermaid ER diagrams, schema details, and technical decisions.
+                </p>
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function renderDocument(docPath) {
+      state.currentDocPath = docPath;
+      renderNav();
+      const root = document.getElementById('viewer-root');
+      root.innerHTML = `<div class="py-12 text-sm" style="color: var(--ink-muted);">Loading ${docPath}...</div>`;
+
+      try {
+        let md = state.rawMarkdownCache.get(docPath);
+        if (!md) {
+          const res = await fetch(docPath);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          md = await res.text();
+          state.rawMarkdownCache.set(docPath, md);
+        }
+
+        const rawHtml = marked.parse(md, { gfm: true, breaks: false });
+        const cleanHtml = DOMPurify.sanitize(rawHtml);
+
+        const githubUrl = `https://github.com/RodrasF/foodie/blob/main/docs/${docPath}`;
+        root.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-4 mb-5 border-b text-xs" style="border-color: var(--border); color: var(--ink-muted);">
+            <span class="font-mono truncate">docs/${docPath}</span>
+            <a href="${githubUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 underline underline-offset-2">View source on GitHub</a>
+          </div>
+          <article id="md-article" class="md-content"></article>
+        `;
+
+        const article = document.getElementById('md-article');
+        article.innerHTML = cleanHtml;
+
+        // Upgrade fenced ```mermaid blocks into live Mermaid diagrams
+        const mermaidBlocks = article.querySelectorAll('pre > code.language-mermaid');
+        let idx = 0;
+        for (const codeEl of mermaidBlocks) {
+          const pre = codeEl.parentElement;
+          const graphDef = codeEl.textContent || '';
+          const wrapper = document.createElement('div');
+          wrapper.className = 'mermaid-container';
+          try {
+            const { svg } = await mermaid.render(`mermaid-diagram-${Date.now()}-${idx++}`, graphDef);
+            wrapper.innerHTML = svg;
+          } catch (err) {
+            wrapper.innerHTML = `<pre><code>${graphDef}</code></pre>`;
+          }
+          pre.replaceWith(wrapper);
+        }
+      } catch (err) {
+        root.innerHTML = `
+          <div class="py-8 space-y-2">
+            <div class="text-base font-semibold">Unable to load document</div>
+            <p class="text-sm" style="color: var(--ink-muted);">Could not fetch <code>${docPath}</code> (${err.message}).</p>
+            <a href="#/" class="inline-block text-xs underline mt-2">Return to overview</a>
+          </div>
+        `;
+      }
+    }
+
+    function handleRoute() {
+      const hash = window.location.hash || '#/';
+      const match = hash.match(/^#doc=(.+)$/);
+      if (match) {
+        const docPath = decodeURIComponent(match[1]);
+        // Prevent path traversal outside docs/
+        if (!docPath.includes('..') && !docPath.startsWith('/') && docPath.endsWith('.md')) {
+          renderDocument(docPath);
+          return;
+        }
+      }
+      renderHome();
+    }
+
+    async function init() {
+      applyTheme();
+      try {
+        const res = await fetch('manifest.json');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.docs) && Array.isArray(data.mockups)) {
+            state.manifest = data;
+          }
+        }
+      } catch (_) {
+        // Fallback manifest is already loaded
+      }
+      window.addEventListener('hashchange', handleRoute);
+      handleRoute();
+    }
+
+    init();
+  </script>
+</body>
+</html>
