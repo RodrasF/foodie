@@ -32,6 +32,16 @@ function RootNavigator() {
       <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="review/[id]" />
+        <Stack.Screen
+          name="review/new"
+          options={{ presentation: 'modal' }}
+        />
+        <Stack.Screen
+          name="review/edit/[id]"
+          options={{ presentation: 'modal' }}
+        />
+        <Stack.Screen name="place/[id]" />
       </Stack>
     </ThemeProvider>
   );
