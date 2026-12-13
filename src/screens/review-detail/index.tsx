@@ -9,6 +9,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,8 +31,11 @@ import { deleteLocalPhoto, resolvePhotoUri } from '@/utils/photo-storage';
 export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const router = useRouter();
   const db = useFoodieDb();
+  const photoWidth = Math.max(240, windowWidth - spacing.screen * 2);
+  const photoHeight = Math.round(photoWidth * 0.72);
 
   const [review, setReview] = useState<ReviewDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -144,11 +148,31 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
             { paddingBottom: insets.bottom + spacing.xxl },
           ]}
         >
-          {/* Photo strip */}
-          {review.photos.length > 0 ? (
+          {/* Photo gallery */}
+          {review.photos.length === 1 ? (
+            <View
+              style={[
+                styles.photoFrame,
+                {
+                  width: photoWidth,
+                  height: photoHeight,
+                  backgroundColor: colors.surfaceSubtle,
+                },
+              ]}
+            >
+              <Image
+                source={{ uri: resolvePhotoUri(review.photos[0].relativePath) }}
+                style={styles.photoImage}
+                contentFit="cover"
+              />
+            </View>
+          ) : review.photos.length > 1 ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              snapToInterval={photoWidth + spacing.md}
+              snapToAlignment="start"
               contentContainerStyle={styles.photoStrip}
             >
               {review.photos.map((photo, index) => (
@@ -156,7 +180,11 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
                   key={photo.id}
                   style={[
                     styles.photoFrame,
-                    { backgroundColor: colors.surfaceSubtle },
+                    {
+                      width: photoWidth,
+                      height: photoHeight,
+                      backgroundColor: colors.surfaceSubtle,
+                    },
                   ]}
                 >
                   <Image
@@ -164,13 +192,11 @@ export function ReviewDetailScreen({ reviewId }: { reviewId: string }) {
                     style={styles.photoImage}
                     contentFit="cover"
                   />
-                  {review.photos.length > 1 ? (
-                    <View style={styles.photoIndexPill}>
-                      <ThemedText variant="caption" style={styles.photoIndexText}>
-                        {`${index + 1} / ${review.photos.length}`}
-                      </ThemedText>
-                    </View>
-                  ) : null}
+                  <View style={styles.photoIndexPill}>
+                    <ThemedText variant="caption" style={styles.photoIndexText}>
+                      {`${index + 1} / ${review.photos.length}`}
+                    </ThemedText>
+                  </View>
                 </View>
               ))}
             </ScrollView>
@@ -557,8 +583,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   photoFrame: {
-    width: 260,
-    height: 185,
     borderRadius: radius.lg,
     borderCurve: 'continuous',
     overflow: 'hidden',
