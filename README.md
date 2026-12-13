@@ -44,12 +44,23 @@ npm run android
 - `npm test`: Run Jest unit and component tests
 - `npm run check`: Run typecheck, lint, and tests together (same checks executed on PRs)
 
+## Android APK Releases
+
+Every push to `main` (excluding docs-only changes) automatically builds a signed Android release `.apk` via [.github/workflows/android-release.yml](.github/workflows/android-release.yml) and publishes a versioned GitHub Release (`v<version>-build.<run_number>`, e.g. `v1.0.0-build.1`) with an auto-incrementing Android `versionCode` so updates install in place without losing local data.
+
+Required GitHub Actions repository secrets:
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded PKCS12 release keystore
+- `ANDROID_KEYSTORE_PASSWORD`: Keystore password
+- `ANDROID_KEY_ALIAS`: Signing key alias
+- `ANDROID_KEY_PASSWORD`: Signing key password
+
 ## Project Structure
 
 ```text
-├── .github/workflows/   # CI checks (typecheck, lint, tests) and GitHub Pages docs deploy
+├── .github/workflows/   # CI checks, Android APK release builds, and GitHub Pages docs deploy
 ├── assets/              # App icons and splash assets
 ├── docs/                # Architecture Decision Records (ADRs) and interactive UI mockups
+├── plugins/             # Expo config plugins (Android release signing and versionCode)
 ├── src/
 │   ├── app/             # Expo Router file-based routes only
 │   ├── components/      # Shared UI primitives and colocated tests
