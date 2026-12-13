@@ -1,4 +1,8 @@
 import { applyReleaseSigningToGradle } from '../../plugins/with-android-release-signing';
+import {
+  computeNextReleaseVersion,
+  semverToVersionCode,
+} from '../../scripts/next-release-version';
 
 const SAMPLE_BUILD_GRADLE = `
 android {
@@ -42,5 +46,90 @@ describe('with-android-release-signing config plugin', () => {
     expect(() => applyReleaseSigningToGradle('android {}')).toThrow(
       /could not locate signingConfigs/i,
     );
+  });
+});
+
+describe('next-release-version semver calculator', () => {
+  it('uses app.json base version for the initial release when no semver tag exists', () => {
+    expect(
+      computeNextReleaseVersion({
+        baseVersion: '1.0.0',
+        latestTag: null,
+        commitMessages: ['feat(ui): initial release'],
+      }),
+    ).toEqual({
+      version: '1.0.0',
+      tag: 'v1.0.0',
+      versionCode: 10000,
+    });
+  });
+
+  it('bumps patch, minor, and major based on Conventional Commits since last tag', () => {
+    expect(
+      computeNextReleaseVersion({
+        baseVersion: '1.0.0',
+        latestTag: 'v1.0.0',
+        commitMessages: ['fix(theme): adjust dark mode divider contrast'],
+      }),
+    ).toEqual({
+      version: '1.0.1',
+      tag: 'v1.0.1',
+      versionCode: 10001,
+    });
+
+    expect(
+      computeNextReleaseVersion({
+        baseVersion: '1.0.0',
+        latestTag: 'v1.0.3',
+        commitMessages: [
+          'fix(db): handle empty search',
+          'feat(backup): add zip photo export',
+        ],
+      }),
+    ).toEqual({
+      version: '1.1.0',
+      tag: 'v1.1.0',
+      versionCode: 10100,
+    });
+
+    expect(
+      computeNextReleaseVersion({
+        baseVersion: '1.0.0',
+        latestTag: 'v1.4.2',
+        commitMessages: ['feat(db)!: migrate schema to v2'],
+      }),
+    ).toEqual({
+      version: '2.0.0',
+      tag: 'v2.0.0',
+      versionCode: 20000,
+    });
+
+    expect(
+      computeNextReleaseVersion({
+        baseVersion: '1.0.0',
+        latestTag: 'v1.4.2',
+        commitMessages: ['refactor(api): rename fields\n\nBREAKING CHANGE: new backup format'],
+      }),
+    ).toEqual({
+      version: '2.0.0',
+      tag: 'v2.0.0',
+      versionCode: 20000,
+    });
+  });
+
+  it('honors a higher manual version bump in app.json and generates monotonic versionCode', () => {
+    expect(
+      computeNextReleaseVersion({
+        baseVersion: '2.0.0',
+        latestTag: 'v1.2.0',
+        commitMessages: ['chore: bump version'],
+      }),
+    ).toEqual({
+      version: '2.0.0',
+      tag: 'v2.0.0',
+      versionCode: 20000,
+    });
+
+    expect(semverToVersionCode({ major: 1, minor: 2, patch: 3 })).toBe(10203);
   });
 });

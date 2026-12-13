@@ -54,6 +54,11 @@ function applyReleaseSigningToGradle(contents) {
 }
 
 function withAndroidReleaseSigning(config) {
+  const rawVersionName = process.env.ANDROID_VERSION_NAME;
+  if (rawVersionName && rawVersionName.trim()) {
+    config.version = rawVersionName.trim();
+  }
+
   const rawVersionCode = process.env.ANDROID_VERSION_CODE;
   if (rawVersionCode) {
     const parsed = Number.parseInt(rawVersionCode, 10);

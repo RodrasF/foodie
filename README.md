@@ -46,7 +46,10 @@ npm run android
 
 ## Android APK Releases
 
-Every push to `main` (excluding docs-only changes) automatically builds a signed Android release `.apk` via [.github/workflows/android-release.yml](.github/workflows/android-release.yml) and publishes a versioned GitHub Release (`v<version>-build.<run_number>`, e.g. `v1.0.0-build.1`) with an auto-incrementing Android `versionCode` so updates install in place without losing local data.
+Every push to `main` (excluding docs-only changes) automatically builds a signed Android release `.apk` via [.github/workflows/android-release.yml](.github/workflows/android-release.yml) and publishes a semantic versioned GitHub Release (`v[major].[minor].[patch]`, e.g. `v1.0.0`, `v1.0.1`, `v1.1.0`) with `foodie-v[major].[minor].[patch].apk`:
+
+- First release uses `expo.version` from `app.json` (`v1.0.0`).
+- Subsequent pushes to `main` auto-increment from the latest `vX.Y.Z` tag using Conventional Commits (`fix:`/`chore:`/`ci:` -> patch, `feat:` -> minor, `type!:` or `BREAKING CHANGE:` -> major), and derive an always-increasing Android `versionCode` (`major * 10000 + minor * 100 + patch`) so updates install in place without losing local data.
 
 Required GitHub Actions repository secrets:
 - `ANDROID_KEYSTORE_BASE64`: Base64-encoded PKCS12 release keystore
@@ -60,7 +63,8 @@ Required GitHub Actions repository secrets:
 ├── .github/workflows/   # CI checks, Android APK release builds, and GitHub Pages docs deploy
 ├── assets/              # App icons and splash assets
 ├── docs/                # Architecture Decision Records (ADRs) and interactive UI mockups
-├── plugins/             # Expo config plugins (Android release signing and versionCode)
+├── plugins/             # Expo config plugins (Android release signing, versionName, and versionCode)
+├── scripts/             # Release helper scripts (Conventional Commits semver calculation)
 ├── src/
 │   ├── app/             # Expo Router file-based routes only
 │   ├── components/      # Shared UI primitives and colocated tests
