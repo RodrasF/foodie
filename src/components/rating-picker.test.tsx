@@ -16,11 +16,12 @@ describe('RatingPicker', () => {
     expect(ratingFromPosition(200, 200)).toBe(5.0);
   });
 
-  it('toggles between whole and half star when tapping the same star again', () => {
-    expect(nextRatingOnStarTap(4.0, 5)).toBe(5.0);
-    expect(nextRatingOnStarTap(5.0, 5)).toBe(4.5);
+  it('starts at half star on first tap and toggles to full star on second tap', () => {
+    expect(nextRatingOnStarTap(4.0, 5)).toBe(4.5);
     expect(nextRatingOnStarTap(4.5, 5)).toBe(5.0);
-    expect(nextRatingOnStarTap(1.0, 1)).toBe(0.5);
+    expect(nextRatingOnStarTap(5.0, 5)).toBe(4.5);
+    expect(nextRatingOnStarTap(4.0, 1)).toBe(0.5);
+    expect(nextRatingOnStarTap(0.5, 1)).toBe(1.0);
   });
 
   it('updates rating when tapping stars in the picker row', async () => {
@@ -28,16 +29,16 @@ describe('RatingPicker', () => {
 
     await render(
       <AppThemeProvider initialPreference="light">
-        <RatingPicker value={4.0} onChange={onChange} />
+        <RatingPicker value={3.5} onChange={onChange} />
       </AppThemeProvider>,
     );
 
-    expect(screen.getByText('4.0 / 5.0')).toBeTruthy();
+    expect(screen.getByText('3.5 / 5.0')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Rating 4 stars' }));
-    expect(onChange).toHaveBeenCalledWith(3.5);
+    expect(onChange).toHaveBeenCalledWith(4.0);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Rating 5 stars' }));
-    expect(onChange).toHaveBeenCalledWith(5.0);
+    expect(onChange).toHaveBeenCalledWith(4.5);
   });
 });

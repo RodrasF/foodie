@@ -25,10 +25,11 @@ export function ratingFromPosition(x: number, width: number): number {
 }
 
 export function nextRatingOnStarTap(current: number, star: number): number {
-  if (current === star) {
-    return Math.max(0.5, star - 0.5);
+  const half = star - 0.5;
+  if (current === half) {
+    return star;
   }
-  return star;
+  return half;
 }
 
 export function RatingPicker({
@@ -120,7 +121,7 @@ export function RatingPicker({
               key={star}
               accessibilityRole="button"
               accessibilityLabel={`${label} ${star} ${star === 1 ? 'star' : 'stars'}`}
-              accessibilityHint="Tap again to toggle half star, or drag across stars"
+              accessibilityHint="Tap once for half star, tap again for full star, or drag across stars"
               onPress={() => onChange(nextRatingOnStarTap(value, star))}
               style={({ pressed }) => [
                 styles.starTouch,
@@ -138,7 +139,7 @@ export function RatingPicker({
       </View>
 
       <ThemedText variant="caption" tone="faint">
-        Drag across stars or tap a selected star again for .5
+        Tap for .5, tap again for full star, or drag across
       </ThemedText>
     </View>
   );
