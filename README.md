@@ -59,6 +59,12 @@ Required GitHub Actions repository secrets:
 - `ANDROID_KEY_ALIAS`: Signing key alias
 - `ANDROID_KEY_PASSWORD`: Signing key password
 
+## Security & Supply-Chain Hardening
+
+- **npm install hardening ([.npmrc](.npmrc)):** Disables third-party lifecycle scripts (`ignore-scripts=true`) and requires a 7-day release cooldown (`min-release-age=7`) before installing newly published npm versions.
+- **Automated security scans ([.github/workflows/security.yml](.github/workflows/security.yml)):** Runs GitHub CodeQL (`javascript-typescript` and `actions`), PR Dependency Review (blocking high/critical vulnerabilities), and production `npm audit --omit=dev --audit-level=high` on PRs, pushes to `main`, and weekly on Saturdays.
+- **Dependabot ([.github/dependabot.yml](.github/dependabot.yml)):** Opens grouped weekly PRs on Saturdays with a 7-day release cooldown for both `npm` packages and SHA-pinned GitHub Actions, alongside GitHub Dependabot Security Updates and Secret Scanning with Push Protection.
+
 ## Project Structure
 
 ```text
