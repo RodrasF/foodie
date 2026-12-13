@@ -1,5 +1,9 @@
 import { applyReleaseSigningToGradle } from '../../plugins/with-android-release-signing';
 import {
+  checkProjectAutolinkingExclusions,
+  findExcludedModuleViolations,
+} from '../../scripts/check-android-autolinking';
+import {
   computeNextReleaseVersion,
   semverToVersionCode,
 } from '../../scripts/next-release-version';
@@ -131,5 +135,40 @@ describe('next-release-version semver calculator', () => {
     });
 
     expect(semverToVersionCode({ major: 1, minor: 2, patch: 3 })).toBe(10203);
+  });
+});
+
+describe('Android autolinking exclusion guard', () => {
+  it('detects direct and wrapper imports of excluded native modules', () => {
+    const excluded = [
+      'react-native-reanimated',
+      'react-native-worklets',
+      'react-native-gesture-handler',
+    ];
+
+    expect(
+      findExcludedModuleViolations(
+        `import Animated from 'react-native-reanimated';`,
+        excluded,
+      ),
+    ).toHaveLength(1);
+
+    expect(
+      findExcludedModuleViolations(
+        `import { Drawer } from 'expo-router/drawer';`,
+        excluded,
+      ),
+    ).toHaveLength(1);
+
+    expect(
+      findExcludedModuleViolations(
+        `import { Stack } from 'expo-router/stack';`,
+        excluded,
+      ),
+    ).toEqual([]);
+  });
+
+  it('ensures no source file in src/ imports a package excluded from Android autolinking', () => {
+    expect(checkProjectAutolinkingExclusions()).toEqual([]);
   });
 });
