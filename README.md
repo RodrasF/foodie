@@ -50,6 +50,7 @@ Every push to `main` (excluding docs-only changes) automatically builds a signed
 
 - First release uses `expo.version` from `app.json` (`v1.0.0`).
 - Subsequent pushes to `main` auto-increment from the latest `vX.Y.Z` tag using Conventional Commits (`fix:`/`chore:`/`ci:` -> patch, `feat:` -> minor, `type!:` or `BREAKING CHANGE:` -> major), and derive an always-increasing Android `versionCode` (`major * 10000 + minor * 100 + patch`) so updates install in place without losing local data.
+- Minimum supported Android version: **Android 7.0 (API 24 / `minSdk 24`)**, targeting **Android 16 (`targetSdk 36`)** on 64-bit phones (`arm64-v8a`).
 
 Required GitHub Actions repository secrets:
 - `ANDROID_KEYSTORE_BASE64`: Base64-encoded PKCS12 release keystore
