@@ -229,7 +229,7 @@
       mermaid.initialize({
         startOnLoad: false,
         theme: state.theme === 'dark' ? 'dark' : 'neutral',
-        securityLevel: 'loose'
+        securityLevel: 'strict'
       });
     }
 
@@ -241,69 +241,142 @@
       }
     }
 
+    function isSafeRelativePath(path, requiredExt) {
+      return (
+        typeof path === 'string' &&
+        !path.includes('..') &&
+        !path.startsWith('/') &&
+        /^[a-zA-Z0-9._/-]+$/.test(path) &&
+        path.endsWith(requiredExt)
+      );
+    }
+
     function renderNav() {
       const mockupsEl = document.getElementById('nav-mockups');
-      mockupsEl.innerHTML = state.manifest.mockups.map(item => `
-        <a href="${item.path}" class="flex items-center justify-between px-2.5 py-2 rounded-lg text-sm transition hover:opacity-80" style="color: var(--ink); background: var(--surface-subtle);">
-          <span class="truncate font-medium">${item.title}</span>
-          <span class="text-xs ml-2 shrink-0" style="color: var(--ink-muted);">Open</span>
-        </a>
-      `).join('');
+      const mockupLinks = state.manifest.mockups
+        .filter(item => isSafeRelativePath(item.path, '.html'))
+        .map(item => {
+          const link = document.createElement('a');
+          link.href = item.path;
+          link.className = 'flex items-center justify-between px-2.5 py-2 rounded-lg text-sm transition hover:opacity-80';
+          link.style.color = 'var(--ink)';
+          link.style.background = 'var(--surface-subtle)';
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'truncate font-medium';
+          titleSpan.textContent = item.title;
+
+          const openSpan = document.createElement('span');
+          openSpan.className = 'text-xs ml-2 shrink-0';
+          openSpan.style.color = 'var(--ink-muted)';
+          openSpan.textContent = 'Open';
+
+          link.append(titleSpan, openSpan);
+          return link;
+        });
+      mockupsEl.replaceChildren(...mockupLinks);
 
       const docsEl = document.getElementById('nav-docs');
-      docsEl.innerHTML = state.manifest.docs.map(item => {
-        const active = state.currentDocPath === item.path;
-        return `
-          <a href="#doc=${encodeURIComponent(item.path)}" class="block px-2.5 py-2 rounded-lg text-sm transition" style="background: ${active ? 'var(--accent)' : 'transparent'}; color: ${active ? 'var(--accent-fg)' : 'var(--ink)'}; font-weight: ${active ? '500' : '400'};">
-            ${item.title}
-          </a>
-        `;
-      }).join('');
+      const docLinks = state.manifest.docs
+        .filter(item => isSafeRelativePath(item.path, '.md'))
+        .map(item => {
+          const active = state.currentDocPath === item.path;
+          const link = document.createElement('a');
+          link.href = `#doc=${encodeURIComponent(item.path)}`;
+          link.className = 'block px-2.5 py-2 rounded-lg text-sm transition';
+          link.style.background = active ? 'var(--accent)' : 'transparent';
+          link.style.color = active ? 'var(--accent-fg)' : 'var(--ink)';
+          link.style.fontWeight = active ? '500' : '400';
+          link.textContent = item.title;
+          return link;
+        });
+      docsEl.replaceChildren(...docLinks);
+    }
+
+    function createHomeCard({ href, badge, title, description }) {
+      const card = document.createElement('a');
+      card.href = href;
+      card.className = 'block rounded-xl border p-5 space-y-2 transition hover:opacity-85';
+      card.style.background = 'var(--bg)';
+      card.style.borderColor = 'var(--border)';
+
+      const badgeEl = document.createElement('div');
+      badgeEl.className = 'text-xs font-medium uppercase tracking-wider';
+      badgeEl.style.color = 'var(--ink-faint)';
+      badgeEl.textContent = badge;
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'text-base font-semibold';
+      titleEl.textContent = title;
+
+      const descEl = document.createElement('p');
+      descEl.className = 'text-xs leading-relaxed';
+      descEl.style.color = 'var(--ink-muted)';
+      descEl.textContent = description;
+
+      card.append(badgeEl, titleEl, descEl);
+      return card;
     }
 
     function renderHome() {
       state.currentDocPath = null;
       renderNav();
       const root = document.getElementById('viewer-root');
-      root.innerHTML = `
-        <div class="space-y-6">
-          <div class="space-y-2">
-            <h1 class="text-2xl font-semibold tracking-tight">Welcome to Foodie Docs</h1>
-            <p class="text-sm leading-relaxed" style="color: var(--ink-muted);">
-              Browse interactive UI prototypes and Architecture Decision Records directly from the repository. Markdown documents render with live tables and Mermaid entity relationship diagrams.
-            </p>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            ${state.manifest.mockups.map(m => `
-              <a href="${m.path}" class="block rounded-xl border p-5 space-y-2 transition hover:opacity-85" style="background: var(--bg); border-color: var(--border);">
-                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--ink-faint);">Interactive Mockup</div>
-                <div class="text-base font-semibold">${m.title}</div>
-                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">
-                  Explore Light & Dark Mode Android screens, hierarchical category and online store filters, and restaurant-to-plate linking.
-                </p>
-              </a>
-            `).join('')}
+      const container = document.createElement('div');
+      container.className = 'space-y-6';
 
-            ${state.manifest.docs.map(d => `
-              <a href="#doc=${encodeURIComponent(d.path)}" class="block rounded-xl border p-5 space-y-2 transition hover:opacity-85" style="background: var(--bg); border-color: var(--border);">
-                <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--ink-faint);">Documentation</div>
-                <div class="text-base font-semibold">${d.title}</div>
-                <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">
-                  Rendered Markdown with Mermaid ER diagrams, schema details, and technical decisions.
-                </p>
-              </a>
-            `).join('')}
-          </div>
-        </div>
-      `;
+      const intro = document.createElement('div');
+      intro.className = 'space-y-2';
+
+      const h1 = document.createElement('h1');
+      h1.className = 'text-2xl font-semibold tracking-tight';
+      h1.textContent = 'Welcome to Foodie Docs';
+
+      const subtitle = document.createElement('p');
+      subtitle.className = 'text-sm leading-relaxed';
+      subtitle.style.color = 'var(--ink-muted)';
+      subtitle.textContent = 'Browse interactive UI prototypes and Architecture Decision Records directly from the repository. Markdown documents render with live tables and Mermaid entity relationship diagrams.';
+
+      intro.append(h1, subtitle);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4';
+
+      for (const m of state.manifest.mockups) {
+        if (!isSafeRelativePath(m.path, '.html')) continue;
+        grid.appendChild(createHomeCard({
+          href: m.path,
+          badge: 'Interactive Mockup',
+          title: m.title,
+          description: 'Explore Light & Dark Mode Android screens, hierarchical category and online store filters, and review composer layouts.'
+        }));
+      }
+
+      for (const d of state.manifest.docs) {
+        if (!isSafeRelativePath(d.path, '.md')) continue;
+        grid.appendChild(createHomeCard({
+          href: `#doc=${encodeURIComponent(d.path)}`,
+          badge: 'Documentation',
+          title: d.title,
+          description: 'Rendered Markdown with Mermaid ER diagrams, schema details, and technical decisions.'
+        }));
+      }
+
+      container.append(intro, grid);
+      root.replaceChildren(container);
     }
 
     async function renderDocument(docPath) {
       state.currentDocPath = docPath;
       renderNav();
       const root = document.getElementById('viewer-root');
-      root.innerHTML = `<div class="py-12 text-sm" style="color: var(--ink-muted);">Loading ${docPath}...</div>`;
+
+      const loadingEl = document.createElement('div');
+      loadingEl.className = 'py-12 text-sm';
+      loadingEl.style.color = 'var(--ink-muted)';
+      loadingEl.textContent = `Loading ${docPath}...`;
+      root.replaceChildren(loadingEl);
 
       try {
         let md = state.rawMarkdownCache.get(docPath);
@@ -317,17 +390,33 @@
         const rawHtml = marked.parse(md, { gfm: true, breaks: false });
         const cleanHtml = DOMPurify.sanitize(rawHtml);
 
-        const githubUrl = `https://github.com/RodrasF/foodie/blob/main/docs/${docPath}`;
-        root.innerHTML = `
-          <div class="flex items-center justify-between gap-2 pb-4 mb-5 border-b text-xs" style="border-color: var(--border); color: var(--ink-muted);">
-            <span class="font-mono truncate">docs/${docPath}</span>
-            <a href="${githubUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 underline underline-offset-2">View source on GitHub</a>
-          </div>
-          <article id="md-article" class="md-content"></article>
-        `;
+        const encodedPath = docPath.split('/').map(encodeURIComponent).join('/');
+        const githubUrl = `https://github.com/RodrasF/foodie/blob/main/docs/${encodedPath}`;
 
-        const article = document.getElementById('md-article');
+        const metaBar = document.createElement('div');
+        metaBar.className = 'flex items-center justify-between gap-2 pb-4 mb-5 border-b text-xs';
+        metaBar.style.borderColor = 'var(--border)';
+        metaBar.style.color = 'var(--ink-muted)';
+
+        const pathSpan = document.createElement('span');
+        pathSpan.className = 'font-mono truncate';
+        pathSpan.textContent = `docs/${docPath}`;
+
+        const sourceLink = document.createElement('a');
+        sourceLink.href = githubUrl;
+        sourceLink.target = '_blank';
+        sourceLink.rel = 'noopener noreferrer';
+        sourceLink.className = 'shrink-0 underline underline-offset-2';
+        sourceLink.textContent = 'View source on GitHub';
+
+        metaBar.append(pathSpan, sourceLink);
+
+        const article = document.createElement('article');
+        article.id = 'md-article';
+        article.className = 'md-content';
         article.innerHTML = cleanHtml;
+
+        root.replaceChildren(metaBar, article);
 
         // Upgrade fenced ```mermaid blocks into live Mermaid diagrams
         const mermaidBlocks = article.querySelectorAll('pre > code.language-mermaid');
@@ -339,20 +428,42 @@
           wrapper.className = 'mermaid-container';
           try {
             const { svg } = await mermaid.render(`mermaid-diagram-${Date.now()}-${idx++}`, graphDef);
-            wrapper.innerHTML = svg;
-          } catch (err) {
-            wrapper.innerHTML = `<pre><code>${graphDef}</code></pre>`;
+            const cleanSvg = DOMPurify.sanitize(svg, {
+              USE_PROFILES: { svg: true, svgFilters: true, html: true }
+            });
+            wrapper.innerHTML = cleanSvg;
+          } catch (_) {
+            const fallbackPre = document.createElement('pre');
+            const fallbackCode = document.createElement('code');
+            fallbackCode.textContent = graphDef;
+            fallbackPre.appendChild(fallbackCode);
+            wrapper.replaceChildren(fallbackPre);
           }
           pre.replaceWith(wrapper);
         }
       } catch (err) {
-        root.innerHTML = `
-          <div class="py-8 space-y-2">
-            <div class="text-base font-semibold">Unable to load document</div>
-            <p class="text-sm" style="color: var(--ink-muted);">Could not fetch <code>${docPath}</code> (${err.message}).</p>
-            <a href="#/" class="inline-block text-xs underline mt-2">Return to overview</a>
-          </div>
-        `;
+        const errorWrap = document.createElement('div');
+        errorWrap.className = 'py-8 space-y-2';
+
+        const heading = document.createElement('div');
+        heading.className = 'text-base font-semibold';
+        heading.textContent = 'Unable to load document';
+
+        const detail = document.createElement('p');
+        detail.className = 'text-sm';
+        detail.style.color = 'var(--ink-muted)';
+        const codeEl = document.createElement('code');
+        codeEl.textContent = docPath;
+        const message = err instanceof Error ? err.message : String(err);
+        detail.append('Could not fetch ', codeEl, ` (${message}).`);
+
+        const backLink = document.createElement('a');
+        backLink.href = '#/';
+        backLink.className = 'inline-block text-xs underline mt-2';
+        backLink.textContent = 'Return to overview';
+
+        errorWrap.append(heading, detail, backLink);
+        root.replaceChildren(errorWrap);
       }
     }
 
@@ -360,11 +471,17 @@
       const hash = window.location.hash || '#/';
       const match = hash.match(/^#doc=(.+)$/);
       if (match) {
-        const docPath = decodeURIComponent(match[1]);
-        // Prevent path traversal outside docs/
-        if (!docPath.includes('..') && !docPath.startsWith('/') && docPath.endsWith('.md')) {
-          renderDocument(docPath);
-          return;
+        try {
+          const requestedPath = decodeURIComponent(match[1]);
+          const matchedDoc = state.manifest.docs.find(
+            d => d.path === requestedPath && isSafeRelativePath(d.path, '.md')
+          );
+          if (matchedDoc) {
+            renderDocument(matchedDoc.path);
+            return;
+          }
+        } catch (_) {
+          // Malformed URI sequence; fall back to home
         }
       }
       renderHome();
