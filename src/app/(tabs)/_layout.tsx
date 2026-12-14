@@ -1,13 +1,18 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/hooks/use-app-theme';
+import { computeTabBarMetrics } from '@/utils/tab-bar-layout';
 
 export default function TabsLayout() {
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const tabBarMetrics = computeTabBarMetrics(insets.bottom);
 
   return (
     <Tabs
+      safeAreaInsets={insets}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.ink,
@@ -15,9 +20,13 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.background,
           borderTopColor: colors.divider,
+          height: tabBarMetrics.height,
+          paddingTop: tabBarMetrics.paddingTop,
+          paddingBottom: tabBarMetrics.paddingBottom,
         },
         tabBarLabelStyle: {
           fontSize: 12,
+          lineHeight: 16,
           fontWeight: '500',
         },
       }}
