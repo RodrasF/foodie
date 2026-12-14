@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CategoryPickerSheet } from '@/components/category-picker-sheet';
+import { OrderSourceSheet } from '@/components/order-source-sheet';
 import { PlacePickerModal } from '@/components/place-picker-modal';
 import { RatingPicker } from '@/components/rating-picker';
 import { ThemedText } from '@/components/themed-text';
@@ -50,6 +52,40 @@ export interface ReviewComposerProps {
   initialParentReviewId?: string;
 }
 
+function groupDynamicFields(
+  fields: CategoryFieldRecord[],
+): CategoryFieldRecord[][] {
+  const rows: CategoryFieldRecord[][] = [];
+  let index = 0;
+  while (index < fields.length) {
+    const current = fields[index];
+    const next = fields[index + 1];
+    if (current.fieldType === 'number' && next?.fieldType === 'number') {
+      rows.push([current, next]);
+      index += 2;
+    } else {
+      rows.push([current]);
+      index += 1;
+    }
+  }
+  return rows;
+}
+
+function formatPlaceSubtitle(place: PlaceSummary): string {
+  if (place.placeType === 'online_store') {
+    return place.websiteUrl
+      ? `${formatDisplayHost(place.websiteUrl)} · Online Store`
+      : 'Online Store';
+  }
+  return [
+    formatPlaceTypeLabel(place.placeType),
+    place.address,
+    place.city,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function ReviewComposerScreen({
   reviewId,
   initialEntryType = 'item',
@@ -74,6 +110,7 @@ export function ReviewComposerScreen({
   const [fieldAnswers, setFieldAnswers] = useState<Record<string, string>>({});
 
   const [title, setTitle] = useState('');
+  const [customVisitTitleOpen, setCustomVisitTitleOpen] = useState(false);
   const [rating, setRating] = useState(4.0);
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<ReviewPhotoInput[]>([]);
@@ -95,12 +132,14 @@ export function ReviewComposerScreen({
     string | null
   >(SYSTEM_ORDER_SOURCE_IDS.inPerson);
 
+  // Progressive disclosure & sheets state
+  const [contextExpanded, setContextExpanded] = useState(false);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [placePickerOpen, setPlacePickerOpen] = useState(false);
+  const [orderSourceSheetOpen, setOrderSourceSheetOpen] = useState(false);
 
-  // Inline create-order-source state
-  const [showNewSourceInput, setShowNewSourceInput] = useState(false);
-  const [newSourceName, setNewSourceName] = useState('');
-
+  const isPlaceReview = entryType === 'place';
   const effectiveCategoryId = selectedSubId ?? selectedParentId;
 
   // Initial load of lookup data + existing review (if editing)
@@ -150,6 +189,19 @@ export function ReviewComposerScreen({
             setSelectedSubId(null);
           }
 
+          if (existing.entryType === 'place' && existing.placeId) {
+            const matchedPlace = allPlaces.find(
+              (p) => p.id === existing.placeId,
+            );
+            if (
+              matchedPlace &&
+              existing.title.trim() &&
+              existing.title.trim() !== matchedPlace.name
+            ) {
+              setCustomVisitTitleOpen(true);
+            }
+          }
+
           const initialAnswers: Record<string, string> = {};
           for (const fv of existing.fieldValues) {
             initialAnswers[fv.fieldId] =
@@ -157,9 +209,25 @@ export function ReviewComposerScreen({
               (fv.valueNumber !== null ? String(fv.valueNumber) : '');
           }
           setFieldAnswers(initialAnswers);
-        } else if (tree.length > 0) {
-          setSelectedParentId(tree[0].id);
-          setSelectedSubId(null);
+          if (existing.fieldValues.length > 0) {
+            setDetailsExpanded(true);
+          }
+        } else {
+          const initialPlace = initialPlaceId
+            ? allPlaces.find((p) => p.id === initialPlaceId) ?? null
+            : null;
+
+          if (targetEntryType === 'place' && initialPlace) {
+            setTitle(initialPlace.name);
+            const matchedCat = tree.find(
+              (c) => c.id === initialPlace.placeType,
+            );
+            setSelectedParentId(matchedCat?.id ?? tree[0]?.id ?? null);
+            setSelectedSubId(null);
+          } else if (tree.length > 0) {
+            setSelectedParentId(tree[0].id);
+            setSelectedSubId(null);
+          }
         }
       } catch (err) {
         if (mounted) {
@@ -175,7 +243,7 @@ export function ReviewComposerScreen({
     return () => {
       mounted = false;
     };
-  }, [db, reviewId, initialEntryType]);
+  }, [db, reviewId, initialEntryType, initialPlaceId]);
 
   // Reload category tree when switching entryType in create mode
   const handleEntryTypeChange = useCallback(
@@ -185,16 +253,36 @@ export function ReviewComposerScreen({
       }
       setEntryType(nextType);
       setFieldAnswers({});
+      setErrorMessage(null);
+      setCustomVisitTitleOpen(false);
+
+      const tree = await db.categories.listTree(nextType);
+      setCategoriesTree(tree);
+
       if (nextType === 'place') {
         setSelectedParentReviewId(null);
         setSelectedOrderSourceId(SYSTEM_ORDER_SOURCE_IDS.inPerson);
+
+        const currentPlace =
+          places.find((p) => p.id === selectedPlaceId) ?? null;
+        if (currentPlace?.placeType === 'online_store') {
+          setSelectedPlaceId(null);
+          setTitle('');
+          setSelectedParentId(tree[0]?.id ?? null);
+        } else if (currentPlace) {
+          setTitle(currentPlace.name);
+          const matchedCat = tree.find((c) => c.id === currentPlace.placeType);
+          setSelectedParentId(matchedCat?.id ?? tree[0]?.id ?? null);
+        } else {
+          setTitle('');
+          setSelectedParentId(tree[0]?.id ?? null);
+        }
+      } else {
+        setSelectedParentId(tree[0]?.id ?? null);
       }
-      const tree = await db.categories.listTree(nextType);
-      setCategoriesTree(tree);
-      setSelectedParentId(tree[0]?.id ?? null);
       setSelectedSubId(null);
     },
-    [db, entryType, isEditing],
+    [db, entryType, isEditing, places, selectedPlaceId],
   );
 
   // Load effective dynamic fields whenever selected category changes
@@ -231,33 +319,146 @@ export function ReviewComposerScreen({
     };
   }, [db, entryType, selectedPlaceId]);
 
-  const activeDynamicFields = effectiveCategoryId ? dynamicFields : [];
+  const activeDynamicFields = useMemo(
+    () => (effectiveCategoryId ? dynamicFields : []),
+    [effectiveCategoryId, dynamicFields],
+  );
+  const dynamicFieldRows = useMemo(
+    () => groupDynamicFields(activeDynamicFields),
+    [activeDynamicFields],
+  );
   const activeVenueReviews =
     entryType === 'item' && selectedPlaceId ? venueReviewsForPlace : [];
 
   const activeParentNode =
     categoriesTree.find((c) => c.id === selectedParentId) ?? null;
+  const activeSubNode =
+    activeParentNode && selectedSubId
+      ? activeParentNode.children.find((c) => c.id === selectedSubId) ?? null
+      : null;
+
+  const categoryTrail = activeParentNode
+    ? activeSubNode
+      ? `${activeParentNode.name} > ${activeSubNode.name}`
+      : activeParentNode.name
+    : 'Select category';
+
+  const detailsHeading = activeSubNode
+    ? `${activeSubNode.name} Details`
+    : activeParentNode
+      ? `${activeParentNode.name} Details`
+      : 'Category Details';
+
+  const filledFieldCount = useMemo(
+    () =>
+      activeDynamicFields.reduce(
+        (count, field) =>
+          (fieldAnswers[field.id] ?? '').trim().length > 0 ? count + 1 : count,
+        0,
+      ),
+    [activeDynamicFields, fieldAnswers],
+  );
+
+  const dynamicPreviewHint = useMemo(() => {
+    if (filledFieldCount > 0) {
+      return `${filledFieldCount} of ${activeDynamicFields.length} filled`;
+    }
+    const labels = activeDynamicFields.slice(0, 3).map((f) => f.label);
+    return labels.join(', ') + (activeDynamicFields.length > 3 ? '...' : '');
+  }, [activeDynamicFields, filledFieldCount]);
 
   const selectedPlace =
     places.find((p) => p.id === selectedPlaceId) ?? null;
 
+  const pickerPlaces = useMemo(() => {
+    if (!isPlaceReview) {
+      return places;
+    }
+    return places.filter(
+      (p) => p.placeType !== 'online_store' || p.id === selectedPlaceId,
+    );
+  }, [isPlaceReview, places, selectedPlaceId]);
+
+  const selectedOrderSource =
+    orderSources.find((s) => s.id === selectedOrderSourceId) ?? null;
+
+  const linkedVenueReview =
+    activeVenueReviews.find((vr) => vr.id === selectedParentReviewId) ?? null;
+
+  const showPrefilledBanner =
+    !isEditing &&
+    Boolean(initialPlaceId) &&
+    selectedPlace !== null &&
+    selectedPlace.id === initialPlaceId;
+
+  const showOrderSourceRow = !isPlaceReview && !selectedParentReviewId;
+
+  const contextSummary = useMemo(() => {
+    const parts: string[] = [selectedPlace ? selectedPlace.name : 'No place'];
+    if (linkedVenueReview) {
+      parts.push(`Visit ${formatShortDate(linkedVenueReview.createdAt)}`);
+    } else if (selectedOrderSource) {
+      parts.push(selectedOrderSource.name);
+    }
+    const hasCustomContext =
+      Boolean(selectedPlace) ||
+      (selectedOrderSourceId !== null &&
+        selectedOrderSourceId !== SYSTEM_ORDER_SOURCE_IDS.inPerson);
+    return {
+      text: parts.join(' · '),
+      hasData: hasCustomContext,
+    };
+  }, [
+    linkedVenueReview,
+    selectedOrderSource,
+    selectedOrderSourceId,
+    selectedPlace,
+  ]);
+
   const handleSelectPlace = (place: PlaceSummary | null) => {
+    setErrorMessage(null);
     if (!place) {
       setSelectedPlaceId(null);
       setSelectedParentReviewId(null);
+      if (isPlaceReview) {
+        setTitle('');
+        setCustomVisitTitleOpen(false);
+      }
       return;
     }
+
+    const placeChanged = place.id !== selectedPlaceId;
     setSelectedPlaceId(place.id);
-    if (
+    if (placeChanged) {
+      setSelectedParentReviewId(null);
+    }
+
+    if (isPlaceReview) {
+      if (!customVisitTitleOpen || !title.trim()) {
+        setTitle(place.name);
+      }
+      if (!isEditing) {
+        const matchedCat = categoriesTree.find(
+          (c) => c.id === place.placeType,
+        );
+        if (matchedCat) {
+          setSelectedParentId(matchedCat.id);
+          setSelectedSubId(null);
+        }
+      }
+    } else if (
       place.placeType === 'online_store' &&
-      entryType === 'item' &&
       (!selectedOrderSourceId ||
         selectedOrderSourceId === SYSTEM_ORDER_SOURCE_IDS.inPerson)
     ) {
       setSelectedOrderSourceId(SYSTEM_ORDER_SOURCE_IDS.onlineStore);
     }
-    if (entryType === 'place' && !title.trim()) {
-      setTitle(place.name);
+  };
+
+  const handleSelectParentReview = (parentReviewId: string | null) => {
+    setSelectedParentReviewId(parentReviewId);
+    if (parentReviewId) {
+      setSelectedOrderSourceId(SYSTEM_ORDER_SOURCE_IDS.inPerson);
     }
   };
 
@@ -269,18 +470,12 @@ export function ReviewComposerScreen({
     handleSelectPlace(summary);
   };
 
-  const handleCreateOrderSource = async () => {
-    const trimmed = newSourceName.trim();
-    if (!trimmed) {
-      return;
-    }
+  const handleCreateOrderSource = async (name: string) => {
     try {
-      const created = await db.orderSources.create(trimmed);
+      const created = await db.orderSources.create(name);
       const refreshed = await db.orderSources.listAll();
       setOrderSources(refreshed);
       setSelectedOrderSourceId(created.id);
-      setNewSourceName('');
-      setShowNewSourceInput(false);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to add order source',
@@ -321,8 +516,17 @@ export function ReviewComposerScreen({
   };
 
   const handleSave = async () => {
-    if (!title.trim()) {
-      setErrorMessage('Please enter a name for this review.');
+    if (isPlaceReview && !selectedPlace) {
+      setErrorMessage('Please select or add a place for this review.');
+      return;
+    }
+
+    const resolvedTitle = isPlaceReview
+      ? title.trim() || selectedPlace?.name || ''
+      : title.trim();
+
+    if (!resolvedTitle) {
+      setErrorMessage('Please enter a food or drink name.');
       return;
     }
     if (!effectiveCategoryId) {
@@ -361,16 +565,14 @@ export function ReviewComposerScreen({
 
       if (isEditing && reviewId) {
         await db.reviews.update(reviewId, {
-          title: title.trim(),
+          title: resolvedTitle,
           categoryId: effectiveCategoryId,
           rating,
           placeId: selectedPlaceId,
-          parentReviewId:
-            entryType === 'item' ? selectedParentReviewId : null,
-          orderSourceId:
-            entryType === 'item'
-              ? selectedOrderSourceId
-              : SYSTEM_ORDER_SOURCE_IDS.inPerson,
+          parentReviewId: isPlaceReview ? null : selectedParentReviewId,
+          orderSourceId: isPlaceReview
+            ? SYSTEM_ORDER_SOURCE_IDS.inPerson
+            : selectedOrderSourceId,
           notes,
           photos: orderedPhotos,
           fieldValues,
@@ -378,16 +580,14 @@ export function ReviewComposerScreen({
       } else {
         await db.reviews.create({
           entryType,
-          title: title.trim(),
+          title: resolvedTitle,
           categoryId: effectiveCategoryId,
           rating,
           placeId: selectedPlaceId,
-          parentReviewId:
-            entryType === 'item' ? selectedParentReviewId : null,
-          orderSourceId:
-            entryType === 'item'
-              ? selectedOrderSourceId
-              : SYSTEM_ORDER_SOURCE_IDS.inPerson,
+          parentReviewId: isPlaceReview ? null : selectedParentReviewId,
+          orderSourceId: isPlaceReview
+            ? SYSTEM_ORDER_SOURCE_IDS.inPerson
+            : selectedOrderSourceId,
           notes,
           photos: orderedPhotos,
           fieldValues,
@@ -406,6 +606,220 @@ export function ReviewComposerScreen({
     } finally {
       setSaving(false);
     }
+  };
+
+  const renderPhotoStrip = () => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.photoRow}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add photos from library"
+        onPress={() => handleAddPhotos('library')}
+        style={[styles.addPhotoBox, { borderColor: colors.inkFaint }]}
+      >
+        <MaterialIcons name="photo-library" size={19} color={colors.inkMuted} />
+        <ThemedText variant="caption" tone="muted">
+          Library
+        </ThemedText>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Take a photo with camera"
+        onPress={() => handleAddPhotos('camera')}
+        style={[styles.addPhotoBox, { borderColor: colors.inkFaint }]}
+      >
+        <MaterialIcons name="photo-camera" size={19} color={colors.inkMuted} />
+        <ThemedText variant="caption" tone="muted">
+          Camera
+        </ThemedText>
+      </Pressable>
+
+      {photos.map((photo, index) => (
+        <View
+          key={`${photo.relativePath}-${index}`}
+          style={[styles.thumbWrap, { backgroundColor: colors.surfaceSubtle }]}
+        >
+          <Image
+            source={{ uri: resolvePhotoUri(photo.relativePath) }}
+            style={styles.thumbImg}
+            contentFit="cover"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove photo ${index + 1}`}
+            onPress={() => handleRemovePhoto(index)}
+            style={styles.removePhotoBtn}
+          >
+            <MaterialIcons name="close" size={14} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      ))}
+    </ScrollView>
+  );
+
+  const renderDynamicField = (field: CategoryFieldRecord) => {
+    const value = fieldAnswers[field.id] ?? '';
+    const setValue = (next: string) =>
+      setFieldAnswers((prev) => ({ ...prev, [field.id]: next }));
+    const labelText = field.unit
+      ? `${field.label} (${field.unit})`
+      : field.label;
+
+    if (field.fieldType === 'select') {
+      return (
+        <View key={field.id} style={styles.dynamicFieldCol}>
+          <ThemedText variant="caption" tone="muted" style={styles.fieldLabel}>
+            {labelText}
+          </ThemedText>
+          <View style={styles.chipWrap}>
+            {field.options.map((opt) => {
+              const active = value === opt;
+              return (
+                <Pressable
+                  key={opt}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setValue(active ? '' : opt)}
+                  style={[
+                    styles.detailChip,
+                    {
+                      backgroundColor: active
+                        ? colors.chipActiveBackground
+                        : colors.surface,
+                      borderColor: active
+                        ? colors.chipActiveBackground
+                        : colors.divider,
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    variant="caption"
+                    tone={active ? 'chipActiveForeground' : 'chipForeground'}
+                  >
+                    {opt}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      );
+    }
+
+    if (field.fieldType === 'boolean') {
+      return (
+        <View key={field.id} style={styles.inlineFieldRow}>
+          <ThemedText variant="caption" tone="muted" style={styles.fieldLabel}>
+            {labelText}
+          </ThemedText>
+          <View style={styles.inlineControls}>
+            {['Yes', 'No'].map((opt) => {
+              const active = value === opt;
+              return (
+                <Pressable
+                  key={opt}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setValue(active ? '' : opt)}
+                  style={[
+                    styles.detailChip,
+                    {
+                      backgroundColor: active
+                        ? colors.chipActiveBackground
+                        : colors.surface,
+                      borderColor: active
+                        ? colors.chipActiveBackground
+                        : colors.divider,
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    variant="caption"
+                    tone={active ? 'chipActiveForeground' : 'chipForeground'}
+                  >
+                    {opt}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      );
+    }
+
+    if (field.fieldType === 'rating') {
+      const numericValue = Number(value) || 0;
+      return (
+        <View key={field.id} style={styles.inlineFieldRow}>
+          <ThemedText variant="caption" tone="muted" style={styles.fieldLabel}>
+            {labelText}
+          </ThemedText>
+          <View style={styles.ratingDotsRow}>
+            {FIELD_RATING_STEPS.map((step) => {
+              const stepStr = String(step);
+              const filled = numericValue >= step;
+              return (
+                <Pressable
+                  key={step}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${field.label} ${step} of 5`}
+                  accessibilityState={{ selected: value === stepStr }}
+                  onPress={() => setValue(value === stepStr ? '' : stepStr)}
+                  style={[
+                    styles.ratingDot,
+                    {
+                      backgroundColor: filled
+                        ? colors.chipActiveBackground
+                        : colors.surface,
+                      borderColor: filled
+                        ? colors.chipActiveBackground
+                        : colors.divider,
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    variant="caption"
+                    tone={filled ? 'chipActiveForeground' : 'chipForeground'}
+                    style={styles.ratingDotText}
+                  >
+                    {stepStr}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <View key={field.id} style={styles.dynamicFieldCol}>
+        <ThemedText variant="caption" tone="muted" style={styles.fieldLabel}>
+          {labelText}
+        </ThemedText>
+        <TextInput
+          value={value}
+          onChangeText={setValue}
+          keyboardType={
+            field.fieldType === 'number' ? 'decimal-pad' : 'default'
+          }
+          placeholder={`Enter ${field.label.toLowerCase()}...`}
+          placeholderTextColor={colors.inkFaint}
+          style={[
+            styles.compactInput,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.divider,
+              color: colors.ink,
+            },
+          ]}
+        />
+      </View>
+    );
   };
 
   return (
@@ -429,7 +843,11 @@ export function ReviewComposerScreen({
         </Pressable>
 
         <ThemedText variant="headline">
-          {isEditing ? 'Edit Review' : 'New Review'}
+          {isEditing
+            ? 'Edit Review'
+            : isPlaceReview
+              ? 'New Place Review'
+              : 'New Review'}
         </ThemedText>
 
         <Pressable
@@ -484,685 +902,715 @@ export function ReviewComposerScreen({
             </View>
           ) : null}
 
-          {/* Entry type toggle (when creating new review) */}
+          {/* Option A Entry Type Selector: separated pills with explicit "or" */}
           {!isEditing ? (
+            <View style={styles.entryTypeSection}>
+              <ThemedText variant="caption" tone="muted" style={styles.fieldLabel}>
+                What are you reviewing?
+              </ThemedText>
+              <View style={styles.entryTypeRow}>
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: !isPlaceReview }}
+                  onPress={() => handleEntryTypeChange('item')}
+                  style={[
+                    styles.entryTypePill,
+                    {
+                      backgroundColor: !isPlaceReview
+                        ? colors.accent
+                        : colors.surface,
+                      borderColor: !isPlaceReview
+                        ? colors.accent
+                        : colors.divider,
+                    },
+                  ]}
+                >
+                  <MaterialIcons
+                    name="restaurant"
+                    size={16}
+                    color={
+                      !isPlaceReview ? colors.accentForeground : colors.inkMuted
+                    }
+                  />
+                  <ThemedText
+                    variant="caption"
+                    tone={!isPlaceReview ? 'accentForeground' : 'muted'}
+                    style={styles.entryTypeLabel}
+                  >
+                    Food / Drink
+                  </ThemedText>
+                </Pressable>
+
+                <ThemedText variant="caption" tone="faint" style={styles.orText}>
+                  or
+                </ThemedText>
+
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isPlaceReview }}
+                  onPress={() => handleEntryTypeChange('place')}
+                  style={[
+                    styles.entryTypePill,
+                    {
+                      backgroundColor: isPlaceReview
+                        ? colors.accent
+                        : colors.surface,
+                      borderColor: isPlaceReview
+                        ? colors.accent
+                        : colors.divider,
+                    },
+                  ]}
+                >
+                  <MaterialIcons
+                    name="storefront"
+                    size={16}
+                    color={
+                      isPlaceReview ? colors.accentForeground : colors.inkMuted
+                    }
+                  />
+                  <ThemedText
+                    variant="caption"
+                    tone={isPlaceReview ? 'accentForeground' : 'muted'}
+                    style={styles.entryTypeLabel}
+                  >
+                    Place
+                  </ThemedText>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
+          {/* Pre-filled linked context pill when launched from a Place or Venue Review */}
+          {showPrefilledBanner && selectedPlace ? (
             <View
               style={[
-                styles.segmented,
+                styles.prefilledBanner,
                 { backgroundColor: colors.surfaceSubtle },
               ]}
             >
-              {(
-                [
-                  ['item', 'Food / Drink'],
-                  ['place', 'Place'],
-                ] as const
-              ).map(([type, label]) => {
-                const active = entryType === type;
-                return (
-                  <Pressable
-                    key={type}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => handleEntryTypeChange(type)}
-                    style={[
-                      styles.segmentBtn,
-                      {
-                        backgroundColor: active
-                          ? colors.surface
-                          : 'transparent',
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="caption"
-                      tone={active ? 'primary' : 'muted'}
-                      style={styles.segmentLabel}
-                    >
-                      {label}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
+              <MaterialIcons name="link" size={15} color={colors.inkMuted} />
+              <ThemedText
+                variant="caption"
+                tone="muted"
+                numberOfLines={1}
+                style={styles.prefilledText}
+              >
+                {`Logging at ${selectedPlace.name}${
+                  linkedVenueReview
+                    ? ` · ${formatShortDate(linkedVenueReview.createdAt)} visit`
+                    : ''
+                }`}
+              </ThemedText>
             </View>
           ) : null}
 
-          {/* 2-Level Category -> Sub-category Picker */}
-          <View style={styles.fieldGroup}>
-            <ThemedText variant="subhead" tone="muted">
-              Category
-            </ThemedText>
-            <View style={styles.chipWrap}>
-              {categoriesTree.map((cat) => {
-                const active = selectedParentId === cat.id;
-                return (
-                  <Pressable
-                    key={cat.id}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      setSelectedParentId(cat.id);
-                      setSelectedSubId(null);
-                    }}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: active
-                          ? colors.chipActiveBackground
-                          : colors.chipBackground,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="caption"
-                      tone={active ? 'chipActiveForeground' : 'chipForeground'}
-                      style={styles.chipText}
-                    >
-                      {cat.name}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {activeParentNode && activeParentNode.children.length > 0 ? (
-              <View
-                style={[
-                  styles.subTray,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.divider,
-                  },
-                ]}
-              >
-                <View style={styles.subTrayHeader}>
-                  <MaterialIcons
-                    name="subdirectory-arrow-right"
-                    size={15}
-                    color={colors.inkMuted}
-                  />
-                  <ThemedText variant="caption" tone="muted">
-                    Sub-category (optional)
-                  </ThemedText>
-                </View>
-                <View style={styles.chipWrap}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setSelectedSubId(null)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor:
-                          selectedSubId === null
-                            ? colors.chipActiveBackground
-                            : colors.chipBackground,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="caption"
-                      tone={
-                        selectedSubId === null
-                          ? 'chipActiveForeground'
-                          : 'chipForeground'
-                      }
-                      style={styles.chipText}
-                    >
-                      General
-                    </ThemedText>
-                  </Pressable>
-                  {activeParentNode.children.map((sub) => {
-                    const active = selectedSubId === sub.id;
-                    return (
-                      <Pressable
-                        key={sub.id}
-                        accessibilityRole="button"
-                        onPress={() => setSelectedSubId(sub.id)}
-                        style={[
-                          styles.chip,
-                          {
-                            backgroundColor: active
-                              ? colors.chipActiveBackground
-                              : colors.chipBackground,
-                          },
-                        ]}
-                      >
-                        <ThemedText
-                          variant="caption"
-                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
-                          style={styles.chipText}
-                        >
-                          {sub.name}
-                        </ThemedText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-          </View>
-
-          {/* Name */}
-          <View style={styles.fieldGroup}>
-            <ThemedText variant="subhead" tone="muted">
-              {entryType === 'place' ? 'Place name' : 'Food or drink name'}
-            </ThemedText>
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              placeholder={
-                entryType === 'place'
-                  ? 'e.g. Osteria Mozza, Red Frog'
-                  : 'e.g. Truffle Burrata, Westmalle Tripel'
-              }
-              placeholderTextColor={colors.inkFaint}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.divider,
-                  color: colors.ink,
-                },
-              ]}
-            />
-          </View>
-
-          {/* Rating */}
-          <RatingPicker value={rating} onChange={setRating} />
-
-          {/* Photos */}
-          <View style={styles.fieldGroup}>
-            <ThemedText variant="subhead" tone="muted">
-              Photos
-            </ThemedText>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.photoRow}
-            >
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => handleAddPhotos('library')}
-                style={[
-                  styles.addPhotoBox,
-                  { borderColor: colors.inkFaint },
-                ]}
-              >
-                <MaterialIcons
-                  name="photo-library"
-                  size={20}
-                  color={colors.inkMuted}
-                />
-                <ThemedText variant="caption" tone="muted">
-                  Library
-                </ThemedText>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => handleAddPhotos('camera')}
-                style={[
-                  styles.addPhotoBox,
-                  { borderColor: colors.inkFaint },
-                ]}
-              >
-                <MaterialIcons
-                  name="photo-camera"
-                  size={20}
-                  color={colors.inkMuted}
-                />
-                <ThemedText variant="caption" tone="muted">
-                  Camera
-                </ThemedText>
-              </Pressable>
-
-              {photos.map((photo, index) => (
-                <View
-                  key={`${photo.relativePath}-${index}`}
-                  style={[
-                    styles.thumbWrap,
-                    { backgroundColor: colors.surfaceSubtle },
-                  ]}
-                >
-                  <Image
-                    source={{ uri: resolvePhotoUri(photo.relativePath) }}
-                    style={styles.thumbImg}
-                    contentFit="cover"
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove photo ${index + 1}`}
-                    onPress={() => handleRemovePhoto(index)}
-                    style={styles.removePhotoBtn}
-                  >
-                    <MaterialIcons name="close" size={14} color="#FFFFFF" />
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-
-          {/* Place (Restaurant, Bar, Cafe, or Online Store) */}
+          {/* TIER 1 & 2: Core Journal Card */}
           <View
             style={[
-              styles.fieldGroup,
-              styles.sectionDivider,
-              { borderTopColor: colors.divider },
+              styles.coreCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.divider,
+              },
             ]}
           >
-            <View style={styles.sectionHeaderRow}>
-              <ThemedText variant="subhead" tone="muted">
-                Place
-              </ThemedText>
-              {selectedPlace ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => handleSelectPlace(null)}
-                >
-                  <ThemedText variant="caption" tone="muted">
-                    Clear
-                  </ThemedText>
-                </Pressable>
-              ) : null}
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Search or select place"
-              onPress={() => setPlacePickerOpen(true)}
-              style={({ pressed }) => [
-                styles.placeSelectorCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.divider,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <MaterialIcons
-                name={
-                  selectedPlace
-                    ? selectedPlace.placeType === 'online_store'
-                      ? 'language'
-                      : 'place'
-                    : 'search'
-                }
-                size={18}
-                color={selectedPlace ? colors.ink : colors.inkMuted}
-              />
-              <View style={styles.placeSelectorTextCol}>
-                {selectedPlace ? (
-                  <>
-                    <ThemedText variant="subhead" numberOfLines={1}>
-                      {selectedPlace.name}
-                    </ThemedText>
-                    <ThemedText
-                      variant="caption"
-                      tone="muted"
-                      numberOfLines={1}
-                    >
-                      {selectedPlace.placeType === 'online_store'
-                        ? selectedPlace.websiteUrl
-                          ? formatDisplayHost(selectedPlace.websiteUrl)
-                          : 'Online Store'
-                        : [
-                            formatPlaceTypeLabel(selectedPlace.placeType),
-                            selectedPlace.address,
-                            selectedPlace.city,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </ThemedText>
-                  </>
-                ) : (
-                  <ThemedText variant="subhead" tone="faint">
-                    Search or add a place...
-                  </ThemedText>
-                )}
-              </View>
-              <MaterialIcons
-                name="chevron-right"
-                size={19}
-                color={colors.inkFaint}
-              />
-            </Pressable>
-
-            {/* Optional link to a venue review when logging an item at a saved place */}
-            {activeVenueReviews.length > 0 ? (
-              <View style={styles.fieldGroup}>
-                <ThemedText variant="caption" tone="muted">
-                  Link to place review (optional)
-                </ThemedText>
-                <View style={styles.chipWrap}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setSelectedParentReviewId(null)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor:
-                          selectedParentReviewId === null
-                            ? colors.chipActiveBackground
-                            : colors.chipBackground,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="caption"
-                      tone={
-                        selectedParentReviewId === null
-                          ? 'chipActiveForeground'
-                          : 'chipForeground'
-                      }
-                    >
-                      Standalone
-                    </ThemedText>
-                  </Pressable>
-                  {activeVenueReviews.map((vr) => {
-                    const active = selectedParentReviewId === vr.id;
-                    return (
+            {isPlaceReview ? (
+              <>
+                {/* Mandatory Place selector in Tier 1 */}
+                <View style={styles.placePrimaryGroup}>
+                  <View style={styles.sectionHeaderRow}>
+                    <View style={styles.requiredLabelRow}>
+                      <ThemedText
+                        variant="caption"
+                        tone="muted"
+                        style={styles.fieldLabel}
+                      >
+                        Place
+                      </ThemedText>
+                      <ThemedText variant="caption" tone="destructive">
+                        *
+                      </ThemedText>
+                    </View>
+                    {selectedPlace ? (
                       <Pressable
-                        key={vr.id}
                         accessibilityRole="button"
-                        onPress={() => setSelectedParentReviewId(vr.id)}
-                        style={[
-                          styles.chip,
-                          {
-                            backgroundColor: active
-                              ? colors.chipActiveBackground
-                              : colors.chipBackground,
-                          },
-                        ]}
+                        onPress={() => setPlacePickerOpen(true)}
                       >
                         <ThemedText
                           variant="caption"
-                          tone={active ? 'chipActiveForeground' : 'chipForeground'}
+                          tone="muted"
+                          style={styles.fieldLabel}
                         >
-                          {`${vr.title} (${formatShortDate(vr.createdAt)})`}
+                          Change
                         </ThemedText>
                       </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-          </View>
+                    ) : null}
+                  </View>
 
-          {/* Ordered From (for food/drink items) */}
-          {entryType === 'item' ? (
-            <View style={styles.fieldGroup}>
-              <View style={styles.sectionHeaderRow}>
-                <ThemedText variant="subhead" tone="muted">
-                  Ordered from (optional)
-                </ThemedText>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setShowNewSourceInput((prev) => !prev)}
-                >
-                  <ThemedText variant="caption" style={styles.linkAction}>
-                    {showNewSourceInput ? 'Cancel' : '+ Custom'}
-                  </ThemedText>
-                </Pressable>
-              </View>
-              <View style={styles.chipWrap}>
-                {orderSources.map((src) => {
-                  const active = selectedOrderSourceId === src.id;
-                  return (
-                    <Pressable
-                      key={src.id}
-                      accessibilityRole="button"
-                      onPress={() =>
-                        setSelectedOrderSourceId(active ? null : src.id)
-                      }
-                      style={[
-                        styles.chip,
-                        {
-                          backgroundColor: active
-                            ? colors.chipActiveBackground
-                            : colors.chipBackground,
-                        },
-                      ]}
-                    >
-                      <ThemedText
-                        variant="caption"
-                        tone={active ? 'chipActiveForeground' : 'chipForeground'}
-                        style={styles.chipText}
-                      >
-                        {src.name}
-                      </ThemedText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {showNewSourceInput ? (
-                <View style={styles.inlineRow}>
-                  <TextInput
-                    value={newSourceName}
-                    onChangeText={setNewSourceName}
-                    placeholder="e.g. Wolt, Deliveroo"
-                    placeholderTextColor={colors.inkFaint}
-                    style={[
-                      styles.input,
-                      styles.flexInput,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.divider,
-                        color: colors.ink,
-                      },
-                    ]}
-                  />
                   <Pressable
                     accessibilityRole="button"
-                    onPress={handleCreateOrderSource}
-                    style={[
-                      styles.addInlineBtn,
-                      { backgroundColor: colors.accent },
+                    accessibilityLabel="Search or add a place"
+                    onPress={() => setPlacePickerOpen(true)}
+                    style={({ pressed }) => [
+                      styles.placeSelectorCard,
+                      {
+                        backgroundColor: selectedPlace
+                          ? colors.surfaceSubtle
+                          : colors.background,
+                        borderColor:
+                          errorMessage && !selectedPlace
+                            ? colors.destructive
+                            : colors.divider,
+                        opacity: pressed ? 0.78 : 1,
+                      },
                     ]}
                   >
-                    <ThemedText
-                      variant="caption"
-                      tone="accentForeground"
-                      style={styles.saveBtnText}
-                    >
-                      Add
-                    </ThemedText>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-
-          {/* Dynamic Category-Specific Fields (inherited + sub-category) */}
-          {activeDynamicFields.length > 0 ? (
-            <View
-              style={[
-                styles.fieldGroup,
-                styles.sectionDivider,
-                { borderTopColor: colors.divider },
-              ]}
-            >
-              <View style={styles.sectionHeaderRow}>
-                <ThemedText variant="overline" tone="muted">
-                  {activeParentNode
-                    ? selectedSubId
-                      ? `${activeParentNode.name} > ${
-                          activeParentNode.children.find(
-                            (c) => c.id === selectedSubId,
-                          )?.name ?? ''
-                        } Fields`
-                      : `${activeParentNode.name} Fields`
-                    : 'Category Fields'}
-                </ThemedText>
-                <ThemedText variant="caption" tone="faint">
-                  Optional
-                </ThemedText>
-              </View>
-
-              {activeDynamicFields.map((field) => {
-                const value = fieldAnswers[field.id] ?? '';
-                const setValue = (next: string) =>
-                  setFieldAnswers((prev) => ({ ...prev, [field.id]: next }));
-
-                return (
-                  <View key={field.id} style={styles.dynamicFieldRow}>
-                    <View style={styles.sectionHeaderRow}>
-                      <ThemedText variant="caption" tone="muted">
-                        {field.unit
-                          ? `${field.label} (${field.unit})`
-                          : field.label}
-                      </ThemedText>
-                      {field.inheritedFromCategoryName ? (
-                        <ThemedText variant="caption" tone="faint">
-                          {field.inheritedFromCategoryName}
+                    <MaterialIcons
+                      name="place"
+                      size={19}
+                      color={selectedPlace ? colors.ink : colors.inkMuted}
+                    />
+                    <View style={styles.placeSelectorTextCol}>
+                      {selectedPlace ? (
+                        <>
+                          <ThemedText variant="headline" numberOfLines={1}>
+                            {selectedPlace.name}
+                          </ThemedText>
+                          <ThemedText
+                            variant="caption"
+                            tone="muted"
+                            numberOfLines={1}
+                          >
+                            {formatPlaceSubtitle(selectedPlace)}
+                          </ThemedText>
+                        </>
+                      ) : (
+                        <ThemedText variant="body" tone="faint">
+                          Search or add a place...
                         </ThemedText>
-                      ) : null}
+                      )}
                     </View>
+                    <MaterialIcons
+                      name="chevron-right"
+                      size={20}
+                      color={colors.inkFaint}
+                    />
+                  </Pressable>
 
-                    {field.fieldType === 'select' ? (
-                      <View style={styles.chipWrap}>
-                        {field.options.map((opt) => {
-                          const active = value === opt;
-                          return (
-                            <Pressable
-                              key={opt}
-                              accessibilityRole="button"
-                              onPress={() => setValue(active ? '' : opt)}
-                              style={[
-                                styles.chip,
-                                {
-                                  backgroundColor: active
-                                    ? colors.chipActiveBackground
-                                    : colors.chipBackground,
-                                },
-                              ]}
-                            >
-                              <ThemedText
-                                variant="caption"
-                                tone={active ? 'chipActiveForeground' : 'chipForeground'}
-                              >
-                                {opt}
-                              </ThemedText>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    ) : field.fieldType === 'boolean' ? (
-                      <View style={styles.chipWrap}>
-                        {['Yes', 'No'].map((opt) => {
-                          const active = value === opt;
-                          return (
-                            <Pressable
-                              key={opt}
-                              accessibilityRole="button"
-                              onPress={() => setValue(active ? '' : opt)}
-                              style={[
-                                styles.chip,
-                                {
-                                  backgroundColor: active
-                                    ? colors.chipActiveBackground
-                                    : colors.chipBackground,
-                                },
-                              ]}
-                            >
-                              <ThemedText
-                                variant="caption"
-                                tone={active ? 'chipActiveForeground' : 'chipForeground'}
-                              >
-                                {opt}
-                              </ThemedText>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    ) : field.fieldType === 'rating' ? (
-                      <View style={styles.chipWrap}>
-                        {FIELD_RATING_STEPS.map((step) => {
-                          const stepStr = String(step);
-                          const active = value === stepStr;
-                          return (
-                            <Pressable
-                              key={step}
-                              accessibilityRole="button"
-                              onPress={() => setValue(active ? '' : stepStr)}
-                              style={[
-                                styles.ratingPill,
-                                {
-                                  backgroundColor: active
-                                    ? colors.chipActiveBackground
-                                    : colors.surface,
-                                  borderColor: colors.divider,
-                                },
-                              ]}
-                            >
-                              <ThemedText
-                                variant="caption"
-                                tone={active ? 'accentForeground' : 'muted'}
-                              >
-                                {`${step} / 5`}
-                              </ThemedText>
-                            </Pressable>
-                          );
-                        })}
+                  {/* Optional visit title override once a place is chosen */}
+                  {selectedPlace ? (
+                    customVisitTitleOpen ? (
+                      <View style={styles.visitTitleBox}>
+                        <View style={styles.sectionHeaderRow}>
+                          <ThemedText variant="caption" tone="muted">
+                            Visit title (optional)
+                          </ThemedText>
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => {
+                              setTitle(selectedPlace.name);
+                              setCustomVisitTitleOpen(false);
+                            }}
+                          >
+                            <ThemedText variant="caption" tone="faint">
+                              Reset
+                            </ThemedText>
+                          </Pressable>
+                        </View>
+                        <TextInput
+                          value={title}
+                          onChangeText={(next) => {
+                            setTitle(next);
+                            if (errorMessage) setErrorMessage(null);
+                          }}
+                          placeholder="e.g. Friday dinner with friends"
+                          placeholderTextColor={colors.inkFaint}
+                          style={[
+                            styles.compactInput,
+                            {
+                              backgroundColor: colors.background,
+                              borderColor: colors.divider,
+                              color: colors.ink,
+                            },
+                          ]}
+                        />
                       </View>
                     ) : (
-                      <TextInput
-                        value={value}
-                        onChangeText={setValue}
-                        keyboardType={
-                          field.fieldType === 'number' ? 'decimal-pad' : 'default'
-                        }
-                        placeholder={`Enter ${field.label.toLowerCase()}...`}
-                        placeholderTextColor={colors.inkFaint}
-                        style={[
-                          styles.input,
-                          {
-                            backgroundColor: colors.surface,
-                            borderColor: colors.divider,
-                            color: colors.ink,
-                          },
-                        ]}
-                      />
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setCustomVisitTitleOpen(true)}
+                        style={styles.customTitleTrigger}
+                      >
+                        <MaterialIcons
+                          name="edit"
+                          size={14}
+                          color={colors.inkFaint}
+                        />
+                        <ThemedText variant="caption" tone="faint">
+                          Customize visit title (defaults to place name)
+                        </ThemedText>
+                      </Pressable>
+                    )
+                  ) : null}
+                </View>
 
-          {/* Notes */}
-          <View style={styles.fieldGroup}>
-            <ThemedText variant="subhead" tone="muted">
-              Notes
-            </ThemedText>
+                {renderPhotoStrip()}
+              </>
+            ) : (
+              <>
+                {renderPhotoStrip()}
+
+                {/* Hero Food / Drink Name Input */}
+                <View
+                  style={[
+                    styles.heroTitleWrap,
+                    {
+                      borderBottomColor:
+                        errorMessage && !title.trim()
+                          ? colors.destructive
+                          : colors.divider,
+                    },
+                  ]}
+                >
+                  <TextInput
+                    value={title}
+                    onChangeText={(next) => {
+                      setTitle(next);
+                      if (errorMessage && next.trim()) {
+                        setErrorMessage(null);
+                      }
+                    }}
+                    placeholder="What did you have?"
+                    placeholderTextColor={colors.inkFaint}
+                    style={[styles.heroTitleInput, { color: colors.ink }]}
+                  />
+                </View>
+              </>
+            )}
+
+            {/* Compact Inline Half-Star Rating */}
+            <RatingPicker value={rating} onChange={setRating} compact />
+
+            {/* Compact Category / Venue Type Row */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                isPlaceReview ? 'Select venue type' : 'Select category'
+              }
+              onPress={() => setCategorySheetOpen(true)}
+              style={({ pressed }) => [
+                styles.categoryRow,
+                {
+                  backgroundColor: colors.surfaceSubtle,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <View style={styles.categoryRowLeft}>
+                <MaterialIcons
+                  name="label-outline"
+                  size={17}
+                  color={colors.inkMuted}
+                />
+                <ThemedText variant="caption" tone="muted">
+                  {isPlaceReview ? 'Venue type' : 'Category'}
+                </ThemedText>
+              </View>
+              <View style={styles.categoryRowRight}>
+                <ThemedText
+                  variant="caption"
+                  style={styles.categoryValue}
+                  numberOfLines={1}
+                >
+                  {categoryTrail}
+                </ThemedText>
+                <MaterialIcons
+                  name="chevron-right"
+                  size={18}
+                  color={colors.inkFaint}
+                />
+              </View>
+            </Pressable>
+
+            {/* Notes directly inside Core Card */}
             <TextInput
               value={notes}
               onChangeText={setNotes}
               multiline
               textAlignVertical="top"
-              placeholder="Tasting notes, who you went with, what to order next time..."
+              placeholder={
+                isPlaceReview
+                  ? 'Vibe, service, seating tips, who you went with...'
+                  : 'Tasting notes, standout flavors, would you order again?'
+              }
               placeholderTextColor={colors.inkFaint}
               style={[
-                styles.input,
                 styles.notesInput,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.background,
                   borderColor: colors.divider,
                   color: colors.ink,
                 },
               ]}
             />
           </View>
+
+          {/* TIER 3 & 4: Progressive Disclosure Inspector Rows */}
+          {!isPlaceReview || activeDynamicFields.length > 0 ? (
+            <View style={styles.optionalSection}>
+              <ThemedText
+                variant="overline"
+                tone="faint"
+                style={styles.optionalOverline}
+              >
+                {isPlaceReview
+                  ? 'Optional Details'
+                  : 'Optional Context & Details'}
+              </ThemedText>
+
+              {/* Collapsible Where & How (Food / Drink reviews only) */}
+              {!isPlaceReview ? (
+                <View
+                  style={[
+                    styles.disclosureCard,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.divider,
+                    },
+                  ]}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Where and how"
+                    accessibilityState={{ expanded: contextExpanded }}
+                    onPress={() => setContextExpanded((prev) => !prev)}
+                    style={styles.disclosureHeader}
+                  >
+                    <MaterialIcons
+                      name={
+                        selectedPlace?.placeType === 'online_store'
+                          ? 'language'
+                          : 'place'
+                      }
+                      size={19}
+                      color={
+                        contextSummary.hasData ? colors.ink : colors.inkMuted
+                      }
+                    />
+                    <View style={styles.disclosureTextCol}>
+                      <ThemedText
+                        variant="subhead"
+                        style={styles.disclosureTitle}
+                      >
+                        Where & How
+                      </ThemedText>
+                      <ThemedText
+                        variant="caption"
+                        tone={contextSummary.hasData ? 'muted' : 'faint'}
+                        numberOfLines={1}
+                      >
+                        {contextSummary.text}
+                      </ThemedText>
+                    </View>
+                    <MaterialIcons
+                      name={
+                        contextExpanded
+                          ? 'keyboard-arrow-up'
+                          : 'keyboard-arrow-down'
+                      }
+                      size={20}
+                      color={colors.inkFaint}
+                    />
+                  </Pressable>
+
+                  {contextExpanded ? (
+                    <View
+                      style={[
+                        styles.disclosureBody,
+                        { borderTopColor: colors.divider },
+                      ]}
+                    >
+                      {/* Place picker */}
+                      <View style={styles.fieldGroup}>
+                        <View style={styles.sectionHeaderRow}>
+                          <ThemedText variant="caption" tone="muted">
+                            Place
+                          </ThemedText>
+                          {selectedPlace ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() => handleSelectPlace(null)}
+                            >
+                              <ThemedText variant="caption" tone="faint">
+                                Clear
+                              </ThemedText>
+                            </Pressable>
+                          ) : null}
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Search or select place"
+                          onPress={() => setPlacePickerOpen(true)}
+                          style={({ pressed }) => [
+                            styles.nestedSelectorRow,
+                            {
+                              backgroundColor: colors.background,
+                              borderColor: colors.divider,
+                              opacity: pressed ? 0.78 : 1,
+                            },
+                          ]}
+                        >
+                          <ThemedText
+                            variant="subhead"
+                            tone={selectedPlace ? 'primary' : 'faint'}
+                            numberOfLines={1}
+                            style={styles.flexText}
+                          >
+                            {selectedPlace
+                              ? selectedPlace.name
+                              : 'Search or add a place...'}
+                          </ThemedText>
+                          <MaterialIcons
+                            name="chevron-right"
+                            size={18}
+                            color={colors.inkFaint}
+                          />
+                        </Pressable>
+                      </View>
+
+                      {/* Link to venue review when the selected place has venue reviews */}
+                      {activeVenueReviews.length > 0 ? (
+                        <View style={styles.fieldGroup}>
+                          <ThemedText variant="caption" tone="muted">
+                            Link to venue visit
+                          </ThemedText>
+                          <View style={styles.chipWrap}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityState={{
+                                selected: selectedParentReviewId === null,
+                              }}
+                              onPress={() => handleSelectParentReview(null)}
+                              style={[
+                                styles.chip,
+                                {
+                                  backgroundColor:
+                                    selectedParentReviewId === null
+                                      ? colors.chipActiveBackground
+                                      : colors.chipBackground,
+                                },
+                              ]}
+                            >
+                              <ThemedText
+                                variant="caption"
+                                tone={
+                                  selectedParentReviewId === null
+                                    ? 'chipActiveForeground'
+                                    : 'chipForeground'
+                                }
+                              >
+                                Standalone
+                              </ThemedText>
+                            </Pressable>
+                            {activeVenueReviews.map((vr) => {
+                              const active = selectedParentReviewId === vr.id;
+                              return (
+                                <Pressable
+                                  key={vr.id}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected: active }}
+                                  onPress={() => handleSelectParentReview(vr.id)}
+                                  style={[
+                                    styles.chip,
+                                    {
+                                      backgroundColor: active
+                                        ? colors.chipActiveBackground
+                                        : colors.chipBackground,
+                                    },
+                                  ]}
+                                >
+                                  <ThemedText
+                                    variant="caption"
+                                    tone={
+                                      active
+                                        ? 'chipActiveForeground'
+                                        : 'chipForeground'
+                                    }
+                                  >
+                                    {`${formatShortDate(vr.createdAt)} visit`}
+                                  </ThemedText>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                      ) : null}
+
+                      {/* Ordered via selector (hidden when linked to a dine-in venue visit) */}
+                      {showOrderSourceRow ? (
+                        <View style={styles.inlineFieldRow}>
+                          <ThemedText variant="caption" tone="muted">
+                            Ordered via
+                          </ThemedText>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Select ordered via"
+                            onPress={() => setOrderSourceSheetOpen(true)}
+                            style={[
+                              styles.orderSourcePill,
+                              { backgroundColor: colors.chipBackground },
+                            ]}
+                          >
+                            <ThemedText
+                              variant="caption"
+                              tone="chipForeground"
+                              style={styles.fieldLabel}
+                            >
+                              {selectedOrderSource?.name ?? 'Select'}
+                            </ThemedText>
+                            <MaterialIcons
+                              name="chevron-right"
+                              size={16}
+                              color={colors.inkMuted}
+                            />
+                          </Pressable>
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {/* Collapsible Dynamic Category Details */}
+              {activeDynamicFields.length > 0 ? (
+                <View
+                  style={[
+                    styles.disclosureCard,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.divider,
+                    },
+                  ]}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={detailsHeading}
+                    accessibilityState={{ expanded: detailsExpanded }}
+                    onPress={() => setDetailsExpanded((prev) => !prev)}
+                    style={styles.disclosureHeader}
+                  >
+                    <MaterialIcons
+                      name="tune"
+                      size={19}
+                      color={
+                        filledFieldCount > 0 ? colors.ink : colors.inkMuted
+                      }
+                    />
+                    <View style={styles.disclosureTextCol}>
+                      <View style={styles.disclosureTitleRow}>
+                        <ThemedText
+                          variant="subhead"
+                          style={styles.disclosureTitle}
+                        >
+                          {detailsHeading}
+                        </ThemedText>
+                        {filledFieldCount > 0 ? (
+                          <View
+                            style={[
+                              styles.countBadge,
+                              { backgroundColor: colors.surfaceSubtle },
+                            ]}
+                          >
+                            <ThemedText
+                              variant="caption"
+                              style={styles.countBadgeText}
+                            >
+                              {`${filledFieldCount}/${activeDynamicFields.length}`}
+                            </ThemedText>
+                          </View>
+                        ) : null}
+                      </View>
+                      <ThemedText variant="caption" tone="faint" numberOfLines={1}>
+                        {dynamicPreviewHint}
+                      </ThemedText>
+                    </View>
+                    <MaterialIcons
+                      name={
+                        detailsExpanded
+                          ? 'keyboard-arrow-up'
+                          : 'keyboard-arrow-down'
+                      }
+                      size={20}
+                      color={colors.inkFaint}
+                    />
+                  </Pressable>
+
+                  {detailsExpanded ? (
+                    <View
+                      style={[
+                        styles.disclosureBody,
+                        {
+                          borderTopColor: colors.divider,
+                          backgroundColor: colors.surfaceSubtle,
+                        },
+                      ]}
+                    >
+                      {dynamicFieldRows.map((pair, rowIndex) =>
+                        pair.length === 2 ? (
+                          <View
+                            key={`row-${rowIndex}`}
+                            style={styles.twoColRow}
+                          >
+                            <View style={styles.twoColItem}>
+                              {renderDynamicField(pair[0])}
+                            </View>
+                            <View style={styles.twoColItem}>
+                              {renderDynamicField(pair[1])}
+                            </View>
+                          </View>
+                        ) : (
+                          renderDynamicField(pair[0])
+                        ),
+                      )}
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </ScrollView>
       )}
+
+      <CategoryPickerSheet
+        visible={categorySheetOpen}
+        title={isPlaceReview ? 'Venue Type' : 'Select Category'}
+        categoriesTree={categoriesTree}
+        selectedParentId={selectedParentId}
+        selectedSubId={selectedSubId}
+        onSelect={(parentId, subId) => {
+          setSelectedParentId(parentId);
+          setSelectedSubId(subId);
+        }}
+        onClose={() => setCategorySheetOpen(false)}
+      />
 
       <PlacePickerModal
         visible={placePickerOpen}
         mode="select"
-        savedPlaces={places}
+        savedPlaces={pickerPlaces}
         selectedPlaceId={selectedPlaceId}
         onClose={() => setPlacePickerOpen(false)}
         onSelectSaved={handleSelectPlace}
         onCreatePlace={handleCreatePlace}
+      />
+
+      <OrderSourceSheet
+        visible={orderSourceSheetOpen}
+        orderSources={orderSources}
+        selectedOrderSourceId={selectedOrderSourceId}
+        onSelect={setSelectedOrderSourceId}
+        onCreateOrderSource={handleCreateOrderSource}
+        onClose={() => setOrderSourceSheetOpen(false)}
       />
     </KeyboardAvoidingView>
   );
@@ -1197,7 +1645,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: spacing.screen,
     paddingTop: spacing.base,
-    gap: spacing.lg,
+    gap: spacing.base,
   },
   errorBanner: {
     borderWidth: 1,
@@ -1205,73 +1653,83 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     padding: spacing.md,
   },
-  segmented: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
+  entryTypeSection: {
+    gap: spacing.xs + 2,
   },
-  segmentBtn: {
+  entryTypeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  entryTypePill: {
     flex: 1,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-  },
-  segmentLabel: {
-    fontWeight: '600',
-  },
-  fieldGroup: {
-    gap: spacing.sm,
-  },
-  sectionDivider: {
-    paddingTop: spacing.base,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  linkAction: {
-    fontWeight: '600',
-  },
-  chipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  chip: {
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
     borderRadius: radius.full,
+    borderWidth: 1,
   },
-  chipText: {
+  entryTypeLabel: {
+    fontWeight: '600',
+  },
+  orText: {
     fontWeight: '500',
   },
-  subTray: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  subTrayHeader: {
+  prefilledBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
   },
-  input: {
+  prefilledText: {
+    flex: 1,
+  },
+  coreCard: {
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    padding: spacing.base,
+    gap: spacing.md + 2,
+  },
+  placePrimaryGroup: {
+    gap: spacing.sm,
+  },
+  requiredLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  placeSelectorCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     borderWidth: 1,
     borderRadius: radius.md,
     borderCurve: 'continuous',
     paddingHorizontal: spacing.md,
-    paddingVertical: 11,
-    fontSize: 14,
+    paddingVertical: 12,
   },
-  notesInput: {
-    minHeight: 100,
-    paddingTop: 12,
+  placeSelectorTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  visitTitleBox: {
+    gap: 6,
+    paddingTop: 2,
+  },
+  customTitleTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingTop: 2,
   },
   photoRow: {
     flexDirection: 'row',
@@ -1279,19 +1737,19 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   addPhotoBox: {
-    width: 72,
-    height: 72,
+    width: 62,
+    height: 62,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: radius.md,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
   },
   thumbWrap: {
-    width: 72,
-    height: 72,
+    width: 62,
+    height: 62,
     borderRadius: radius.md,
     borderCurve: 'continuous',
     overflow: 'hidden',
@@ -1311,44 +1769,186 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  placeSelectorCard: {
+  heroTitleWrap: {
+    borderBottomWidth: 1,
+    paddingBottom: spacing.sm,
+  },
+  heroTitleInput: {
+    fontSize: 17,
+    fontWeight: '600',
+    paddingVertical: 2,
+  },
+  categoryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+  },
+  categoryRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  categoryRowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+  },
+  categoryValue: {
+    fontWeight: '600',
+  },
+  notesInput: {
     borderWidth: 1,
     borderRadius: radius.md,
     borderCurve: 'continuous',
     paddingHorizontal: spacing.md,
-    paddingVertical: 12,
+    paddingVertical: 10,
+    minHeight: 74,
+    fontSize: 14,
   },
-  placeSelectorTextCol: {
+  optionalSection: {
+    gap: spacing.sm + 2,
+  },
+  optionalOverline: {
+    paddingHorizontal: 4,
+  },
+  disclosureCard: {
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  disclosureHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.base,
+    paddingVertical: 13,
+  },
+  disclosureTextCol: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
-  inlineRow: {
+  disclosureTitleRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
     alignItems: 'center',
+    gap: spacing.sm,
   },
-  flexInput: {
-    flex: 1,
+  disclosureTitle: {
+    fontWeight: '600',
   },
-  addInlineBtn: {
+  countBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  countBadgeText: {
+    fontWeight: '600',
+  },
+  disclosureBody: {
+    borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.base,
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  fieldGroup: {
+    gap: 6,
+  },
+  nestedSelectorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    borderWidth: 1,
     borderRadius: radius.md,
     borderCurve: 'continuous',
-  },
-  dynamicFieldRow: {
-    gap: 6,
-    marginTop: 4,
-  },
-  ratingPill: {
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
-    borderRadius: radius.sm,
-    borderCurve: 'continuous',
+    paddingVertical: 10,
+  },
+  flexText: {
+    flex: 1,
+  },
+  orderSourcePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+  },
+  twoColRow: {
+    flexDirection: 'row',
+    gap: spacing.sm + 2,
+  },
+  twoColItem: {
+    flex: 1,
+  },
+  dynamicFieldCol: {
+    gap: 6,
+  },
+  fieldLabel: {
+    fontWeight: '500',
+  },
+  inlineFieldRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  inlineControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  ratingDotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ratingDot: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingDotText: {
+    fontWeight: '600',
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+  },
+  detailChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  compactInput: {
+    borderWidth: 1,
+    borderRadius: radius.sm + 2,
+    borderCurve: 'continuous',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    fontSize: 13,
   },
 });

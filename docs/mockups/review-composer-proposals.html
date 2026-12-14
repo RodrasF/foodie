@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Review Composer Redesign Proposals</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #F5F4F1;
+      --foreground: #1A1918;
+      --card: #FFFFFF;
+      --border: #E5E2DC;
+      --muted-foreground: #6B6760;
+      --primary: #1F1E1C;
+      --primary-foreground: #FAF9F7;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0E0E0D;
+        --foreground: #F2EFEA;
+        --card: #181716;
+        --border: #2A2825;
+        --muted-foreground: #9B968E;
+        --primary: #EAE6DF;
+        --primary-foreground: #141413;
+      }
+    }
+
+    /* Scoped Foodie app tokens for the simulated Android screens */
+    .app-light {
+      --app-bg: #FAF9F7;
+      --app-surface: #FFFFFF;
+      --app-surface-subtle: #F2EFEA;
+      --app-ink: #1A1918;
+      --app-ink-muted: #6E6A63;
+      --app-ink-faint: #9B968E;
+      --app-divider: #E7E3DC;
+      --app-accent: #1F1E1C;
+      --app-accent-fg: #FAF9F7;
+      --app-star: #A67532;
+      --app-destructive: #B33A3A;
+      --app-chip-active-bg: #1F1E1C;
+      --app-chip-active-fg: #FAF9F7;
+      --app-chip-bg: #EFECE6;
+      --app-chip-fg: #4C4944;
+      --app-scrim: rgba(20, 19, 18, 0.36);
+      --app-photo-1: linear-gradient(145deg, #D9CFC1 0%, #B8A996 100%);
+      --app-photo-2: linear-gradient(145deg, #DDD1BC 0%, #BDA883 100%);
+      --app-photo-3: linear-gradient(145deg, #D5CFC7 0%, #A9A096 100%);
+      --app-photo-4: linear-gradient(145deg, #CFCAC2 0%, #9E988E 100%);
+    }
+    .app-dark {
+      --app-bg: #121211;
+      --app-surface: #1B1A18;
+      --app-surface-subtle: #242220;
+      --app-ink: #F2EFEA;
+      --app-ink-muted: #9E9991;
+      --app-ink-faint: #6F6B64;
+      --app-divider: #2B2926;
+      --app-accent: #EAE6DF;
+      --app-accent-fg: #141413;
+      --app-star: #D4A359;
+      --app-destructive: #E06C6C;
+      --app-chip-active-bg: #EAE6DF;
+      --app-chip-active-fg: #141413;
+      --app-chip-bg: #242220;
+      --app-chip-fg: #B8B3AA;
+      --app-scrim: rgba(0, 0, 0, 0.62);
+      --app-photo-1: linear-gradient(145deg, #3A342D 0%, #26221D 100%);
+      --app-photo-2: linear-gradient(145deg, #3E3528 0%, #272119 100%);
+      --app-photo-3: linear-gradient(145deg, #33302C 0%, #22201D 100%);
+      --app-photo-4: linear-gradient(145deg, #312E2A 0%, #211F1C 100%);
+    }
+
+    .phone-frame {
+      width: 372px;
+      max-width: 100%;
+      height: 760px;
+      border-radius: 36px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--app-bg);
+      color: var(--app-ink);
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .phone-frame-compact {
+      width: 336px;
+      max-width: 100%;
+      height: 690px;
+      border-radius: 32px;
+    }
+
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: var(--app-divider);
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--app-ink-faint);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-6">
+    <!-- Top Header & Controls -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-xl font-semibold tracking-tight text-[var(--foreground)]">Review Composer Proposals</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Data Hierarchy &amp; Cognitive Load</span>
+        </div>
+        <p class="text-sm text-[var(--muted-foreground)] mt-1">
+          Interactive comparison of the current review creation form against 3 redesigned layouts. Switch scenarios, tap pickers, and test Light &amp; Dark Mode.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+        <a href="../" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">Docs Hub</a>
+
+        <!-- Layout Mode Switcher -->
+        <div class="inline-flex rounded-lg p-1 bg-[var(--card)] border border-[var(--border)] text-xs">
+          <button id="btn-view-focus" onclick="setViewMode('focus')" class="px-3 py-1.5 rounded-md font-medium transition">Interactive Focus</button>
+          <button id="btn-view-compare" onclick="setViewMode('compare')" class="px-3 py-1.5 rounded-md font-medium transition">Side-by-Side</button>
+        </div>
+
+        <!-- Theme Switcher -->
+        <div class="inline-flex rounded-lg p-1 bg-[var(--card)] border border-[var(--border)] text-xs">
+          <button id="btn-theme-light" onclick="setAppTheme('light')" class="px-3 py-1.5 rounded-md font-medium transition">Light</button>
+          <button id="btn-theme-dark" onclick="setAppTheme('dark')" class="px-3 py-1.5 rounded-md font-medium transition">Dark</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scenario Presets Bar -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="font-medium uppercase tracking-wider text-[var(--muted-foreground)] shrink-0">Test Scenario</span>
+        <span class="text-[var(--muted-foreground)] hidden md:inline">Pre-load realistic states to see how each layout handles complexity:</span>
+      </div>
+      <div id="scenario-bar" class="flex flex-wrap gap-1.5"></div>
+    </section>
+
+    <!-- FOCUS MODE (Single Interactive Phone + Spec Column) -->
+    <div id="layout-focus" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Proposal Selector & Spec -->
+      <aside class="lg:col-span-5 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Proposals</div>
+          <nav id="proposal-nav" class="space-y-1.5"></nav>
+        </div>
+
+        <div id="proposal-spec" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3"></div>
+
+        <!-- 4-Tier Hierarchy Legend -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Target 4-Tier Data Hierarchy</div>
+          <div class="space-y-2 text-xs">
+            <div class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded font-semibold shrink-0 bg-[var(--background)] border border-[var(--border)]">T1</span>
+              <div>
+                <div class="font-medium text-[var(--foreground)]">The Verdict (Core)</div>
+                <div class="text-[var(--muted-foreground)]">Entry type, Photos, Title, Rating</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded font-semibold shrink-0 bg-[var(--background)] border border-[var(--border)]">T2</span>
+              <div>
+                <div class="font-medium text-[var(--foreground)]">Classification &amp; Memory</div>
+                <div class="text-[var(--muted-foreground)]">Category (+ Sub-category), Notes</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded font-semibold shrink-0 bg-[var(--background)] border border-[var(--border)]">T3</span>
+              <div>
+                <div class="font-medium text-[var(--foreground)]">Where &amp; How (Context)</div>
+                <div class="text-[var(--muted-foreground)]">Place, Linked Venue Review, Ordered From</div>
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="px-1.5 py-0.5 rounded font-semibold shrink-0 bg-[var(--background)] border border-[var(--border)]">T4</span>
+              <div>
+                <div class="font-medium text-[var(--foreground)]">Structured Details (Optional)</div>
+                <div class="text-[var(--muted-foreground)]">Dynamic category fields (Price, Portion, ABV, Ambiance...)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Column: Interactive Android Frame -->
+      <main class="lg:col-span-7 flex flex-col items-center">
+        <div class="p-2.5 rounded-[44px] bg-[var(--card)] border border-[var(--border)] shadow-xl">
+          <div id="focus-phone" class="phone-frame app-light border border-[var(--border)]"></div>
+        </div>
+        <p id="focus-hint" class="text-xs text-[var(--muted-foreground)] mt-3 text-center max-w-md"></p>
+      </main>
+    </div>
+
+    <!-- SIDE-BY-SIDE COMPARE MODE -->
+    <div id="layout-compare" class="hidden space-y-5">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+        <div>
+          <strong class="text-[var(--foreground)]">Above-the-fold comparison:</strong> All three redesigned proposals are interactive here and share the active scenario state. Scroll inside any phone to inspect lower sections.
+        </div>
+        <label class="inline-flex items-center gap-2 shrink-0 cursor-pointer select-none">
+          <input id="toggle-include-baseline" type="checkbox" onchange="toggleIncludeBaseline(this.checked)" class="rounded" />
+          <span class="text-[var(--foreground)] font-medium">Include Current Baseline</span>
+        </label>
+      </div>
+      <div id="compare-grid" class="grid grid-cols-1 xl:grid-cols-3 gap-6 justify-items-center"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       DOMAIN DATA (mirrors src/db/seed.ts)
+       ===================================================================== */
+    const CATEGORY_TREE = {
+      item: [
+        {
+          id: 'dish',
+          name: 'Dish',
+          subs: [
+            { id: 'dish-sushi', name: 'Sushi' },
+            { id: 'dish-pizza', name: 'Pizza' },
+            { id: 'dish-burger', name: 'Burger' },
+            { id: 'dish-pasta', name: 'Pasta' },
+            { id: 'dish-mexican', name: 'Mexican' },
+            { id: 'dish-ramen', name: 'Ramen' },
+            { id: 'dish-tapas', name: 'Tapas' },
+            { id: 'dish-seafood', name: 'Seafood' },
+            { id: 'dish-bbq', name: 'BBQ' }
+          ]
+        },
+        { id: 'beer', name: 'Beer', subs: [] },
+        {
+          id: 'wine',
+          name: 'Wine',
+          subs: [
+            { id: 'wine-red', name: 'Red' },
+            { id: 'wine-white', name: 'White' },
+            { id: 'wine-rose', name: 'Rose' },
+            { id: 'wine-sparkling', name: 'Sparkling' }
+          ]
+        },
+        { id: 'coffee', name: 'Coffee', subs: [] },
+        {
+          id: 'drink',
+          name: 'Drink',
+          subs: [
+            { id: 'drink-cocktail', name: 'Cocktail' },
+            { id: 'drink-spirit', name: 'Spirit' },
+            { id: 'drink-tea', name: 'Tea' },
+            { id: 'drink-soft', name: 'Soft Drink' }
+          ]
+        },
+        {
+          id: 'dessert',
+          name: 'Dessert',
+          subs: [
+            { id: 'dessert-pastry', name: 'Pastry' },
+            { id: 'dessert-ice-cream', name: 'Ice Cream' },
+            { id: 'dessert-cake', name: 'Cake' }
+          ]
+        }
+      ],
+      place: [
+        { id: 'restaurant', name: 'Restaurant', subs: [] },
+        {
+          id: 'bar',
+          name: 'Bar',
+          subs: [
+            { id: 'bar-cocktail', name: 'Cocktail Bar' },
+            { id: 'bar-craft-beer', name: 'Craft Beer Bar' },
+            { id: 'bar-wine', name: 'Wine Bar' },
+            { id: 'bar-pub', name: 'Pub' }
+          ]
+        },
+        { id: 'cafe', name: 'Cafe', subs: [] }
+      ]
+    };
+
+    const CATEGORY_FIELDS = {
+      restaurant: [
+        { id: 'cuisine', label: 'Cuisine', type: 'text', placeholder: 'Italian, Japanese...' },
+        { id: 'ambiance', label: 'Ambiance', type: 'rating' },
+        { id: 'service', label: 'Service', type: 'rating' },
+        { id: 'price_tier', label: 'Price Tier', type: 'select', options: ['$', '$$', '$$$', '$$$$'] },
+        { id: 'would_return', label: 'Would Return', type: 'boolean' }
+      ],
+      bar: [
+        { id: 'ambiance', label: 'Ambiance', type: 'rating' },
+        { id: 'drink_selection', label: 'Drink Selection', type: 'rating' },
+        { id: 'service', label: 'Service', type: 'rating' },
+        { id: 'price_tier', label: 'Price Tier', type: 'select', options: ['$', '$$', '$$$', '$$$$'] },
+        { id: 'would_return', label: 'Would Return', type: 'boolean' }
+      ],
+      cafe: [
+        { id: 'ambiance', label: 'Ambiance', type: 'rating' },
+        { id: 'coffee_quality', label: 'Coffee Quality', type: 'rating' },
+        { id: 'work_friendly', label: 'Wi-Fi / Work Friendly', type: 'boolean' },
+        { id: 'price_tier', label: 'Price Tier', type: 'select', options: ['$', '$$', '$$$', '$$$$'] }
+      ],
+      dish: [
+        { id: 'price', label: 'Price', type: 'number', unit: 'EUR', short: true },
+        { id: 'portion', label: 'Portion', type: 'select', options: ['Small', 'Regular', 'Shareable'] },
+        { id: 'course', label: 'Course', type: 'select', options: ['Starter', 'Main', 'Side'] },
+        { id: 'dietary', label: 'Dietary', type: 'text', placeholder: 'Vegetarian, GF...' }
+      ],
+      'dish-sushi': [
+        { id: 'pieces', label: 'Pieces', type: 'number', short: true },
+        { id: 'freshness', label: 'Freshness', type: 'rating' }
+      ],
+      'dish-pizza': [
+        { id: 'style', label: 'Style', type: 'text', placeholder: 'Neapolitan, Detroit...' },
+        { id: 'crust', label: 'Crust', type: 'rating' }
+      ],
+      'dish-burger': [
+        { id: 'patty_type', label: 'Patty Type', type: 'text', placeholder: 'Smash beef, Wagyu...' },
+        { id: 'doneness', label: 'Doneness', type: 'select', options: ['Rare', 'Medium-Rare', 'Medium', 'Well Done'] }
+      ],
+      'dish-mexican': [
+        { id: 'spice_level', label: 'Spice Level', type: 'rating' }
+      ],
+      'dish-ramen': [
+        { id: 'broth', label: 'Broth', type: 'text', placeholder: 'Tonkotsu, Shoyu...' },
+        { id: 'spice_level', label: 'Spice Level', type: 'rating' }
+      ],
+      beer: [
+        { id: 'brewery', label: 'Brewery', type: 'text', placeholder: 'Westmalle...' },
+        { id: 'style', label: 'Style', type: 'text', placeholder: 'Belgian Tripel, IPA...' },
+        { id: 'abv', label: 'ABV', type: 'number', unit: '%', short: true },
+        { id: 'serving', label: 'Serving', type: 'select', options: ['Draft', 'Bottle', 'Can'] }
+      ],
+      wine: [
+        { id: 'winery', label: 'Winery', type: 'text', placeholder: 'Producer...' },
+        { id: 'varietal', label: 'Varietal', type: 'text', placeholder: 'Pinot Noir...' },
+        { id: 'vintage', label: 'Vintage', type: 'number', short: true },
+        { id: 'region', label: 'Region', type: 'text', placeholder: 'Douro, Rioja...' }
+      ],
+      coffee: [
+        { id: 'roaster', label: 'Roaster', type: 'text', placeholder: 'Fabrica, April...' },
+        { id: 'roast_level', label: 'Roast Level', type: 'select', options: ['Light', 'Medium', 'Dark'] },
+        { id: 'brew_method', label: 'Brew Method', type: 'text', placeholder: 'Espresso, V60...' }
+      ],
+      drink: [
+        { id: 'base_spirit', label: 'Base / Spirit', type: 'text', placeholder: 'Gin, Mezcal...' },
+        { id: 'sweetness', label: 'Sweetness', type: 'select', options: ['Dry', 'Balanced', 'Sweet'] },
+        { id: 'price', label: 'Price', type: 'number', unit: 'EUR', short: true }
+      ],
+      dessert: [
+        { id: 'sweetness', label: 'Sweetness', type: 'select', options: ['Subtle', 'Balanced', 'Rich'] },
+        { id: 'price', label: 'Price', type: 'number', unit: 'EUR', short: true }
+      ]
+    };
+
+    const ORDER_SOURCES = [
+      { id: 'in-person', name: 'In-Person' },
+      { id: 'uber-eats', name: 'Uber Eats' },
+      { id: 'glovo', name: 'Glovo' },
+      { id: 'bolt-food', name: 'Bolt Food' },
+      { id: 'online-store', name: 'Online Store' },
+      { id: 'amazon', name: 'Amazon' },
+      { id: 'supermarket', name: 'Supermarket' },
+      { id: 'takeaway', name: 'Takeaway' }
+    ];
+
+    const PLACES = [
+      {
+        id: 'osteria',
+        name: 'Osteria Mozza',
+        typeLabel: 'Restaurant',
+        placeType: 'restaurant',
+        categoryMatch: 'restaurant',
+        subtitle: 'Restaurant · Rua da Escola Politecnica 42, Lisbon',
+        venueReviews: [
+          { id: 'vr-osteria-1', title: 'Osteria Mozza', date: 'Dec 10' },
+          { id: 'vr-osteria-2', title: 'Osteria Mozza', date: 'Nov 18' }
+        ]
+      },
+      {
+        id: 'koi',
+        name: 'Koi Sushi Lab',
+        typeLabel: 'Restaurant',
+        placeType: 'restaurant',
+        categoryMatch: 'restaurant',
+        subtitle: 'Restaurant · Avenida da Liberdade, Lisbon',
+        venueReviews: []
+      },
+      {
+        id: 'red-frog',
+        name: 'Red Frog',
+        typeLabel: 'Bar',
+        placeType: 'bar',
+        categoryMatch: 'bar',
+        subtitle: 'Bar · Rua do Salitre, Lisbon',
+        venueReviews: [
+          { id: 'vr-frog-1', title: 'Red Frog', date: 'Dec 2' }
+        ]
+      },
+      {
+        id: 'fabrica',
+        name: 'Fabrica Coffee Roasters',
+        typeLabel: 'Cafe',
+        placeType: 'cafe',
+        categoryMatch: 'cafe',
+        subtitle: 'Cafe · Rua das Portas de Santo Antao, Lisbon',
+        venueReviews: []
+      },
+      {
+        id: 'beerwulf',
+        name: 'Beerwulf',
+        typeLabel: 'Online Store',
+        placeType: 'online_store',
+        categoryMatch: null,
+        subtitle: 'beerwulf.com · Online Store',
+        venueReviews: []
+      }
+    ];
+
+    const PHOTO_PRESETS = [
+      { bg: 'var(--app-photo-1)', label: 'Plate' },
+      { bg: 'var(--app-photo-2)', label: 'Close-up' },
+      { bg: 'var(--app-photo-3)', label: 'Table' },
+      { bg: 'var(--app-photo-4)', label: 'Pour' }
+    ];
+
+    /* =====================================================================
+       SCENARIOS & PROPOSAL SPECS
+       ===================================================================== */
+    const SCENARIOS = [
+      {
+        id: 'fresh-dish',
+        label: 'Blank New Dish',
+        buildState: () => ({
+          isEditing: false,
+          prefilledContext: false,
+          entryType: 'item',
+          parentId: 'dish',
+          subId: null,
+          title: '',
+          rating: 4.0,
+          notes: '',
+          photos: [],
+          placeId: null,
+          parentReviewId: null,
+          orderSourceId: 'in-person',
+          fieldAnswers: {},
+          p1ContextOpen: false,
+          p1DetailsOpen: false,
+          p1CustomVisitTitleOpen: false,
+          p1Error: null,
+          p3Step: 1
+        })
+      },
+      {
+        id: 'fresh-place',
+        label: 'Blank Place',
+        buildState: () => ({
+          isEditing: false,
+          prefilledContext: false,
+          entryType: 'place',
+          parentId: 'restaurant',
+          subId: null,
+          title: '',
+          rating: 4.0,
+          notes: '',
+          photos: [],
+          placeId: null,
+          parentReviewId: null,
+          orderSourceId: 'in-person',
+          fieldAnswers: {},
+          p1ContextOpen: false,
+          p1DetailsOpen: false,
+          p1CustomVisitTitleOpen: false,
+          p1Error: null,
+          p3Step: 1
+        })
+      },
+      {
+        id: 'heavy-sushi',
+        label: 'Dish > Sushi (6 fields)',
+        buildState: () => ({
+          isEditing: false,
+          prefilledContext: false,
+          entryType: 'item',
+          parentId: 'dish',
+          subId: 'dish-sushi',
+          title: 'Salmon & Toro Nigiri Set',
+          rating: 4.5,
+          notes: 'Rice stayed slightly warm and intact despite delivery. Toro melted cleanly.',
+          photos: [PHOTO_PRESETS[0], PHOTO_PRESETS[1]],
+          placeId: 'koi',
+          parentReviewId: null,
+          orderSourceId: 'uber-eats',
+          fieldAnswers: { price: '24', portion: 'Regular', pieces: '14', freshness: '5' },
+          p1ContextOpen: false,
+          p1DetailsOpen: false,
+          p3Step: 1
+        })
+      },
+      {
+        id: 'venue-linked',
+        label: 'From Venue Review',
+        buildState: () => ({
+          isEditing: false,
+          prefilledContext: true,
+          entryType: 'item',
+          parentId: 'dish',
+          subId: 'dish-pasta',
+          title: 'Truffle Burrata & Sourdough',
+          rating: 5.0,
+          notes: 'Creamy center, restrained black truffle aroma.',
+          photos: [PHOTO_PRESETS[1]],
+          placeId: 'osteria',
+          parentReviewId: 'vr-osteria-1',
+          orderSourceId: 'in-person',
+          fieldAnswers: { price: '18', course: 'Starter' },
+          p1ContextOpen: false,
+          p1DetailsOpen: false,
+          p3Step: 1
+        })
+      },
+      {
+        id: 'place-review',
+        label: 'Place (Restaurant)',
+        buildState: () => ({
+          isEditing: false,
+          prefilledContext: false,
+          entryType: 'place',
+          parentId: 'restaurant',
+          subId: null,
+          title: 'Osteria Mozza',
+          rating: 4.5,
+          notes: 'Warm lighting, attentive staff. Sit at the mozzarella counter if going as two.',
+          photos: [PHOTO_PRESETS[2]],
+          placeId: 'osteria',
+          parentReviewId: null,
+          orderSourceId: 'in-person',
+          fieldAnswers: { cuisine: 'Italian', ambiance: '5', service: '4', price_tier: '$$$', would_return: 'Yes' },
+          p1ContextOpen: false,
+          p1DetailsOpen: false,
+          p3Step: 1
+        })
+      },
+      {
+        id: 'edit-beer',
+        label: 'Edit Existing Beer',
+        buildState: () => ({
+          isEditing: true,
+          prefilledContext: false,
+          entryType: 'item',
+          parentId: 'beer',
+          subId: null,
+          title: 'Westmalle Trappist Tripel',
+          rating: 4.5,
+          notes: 'Dry, peppery finish with ripe pear notes and dense foam.',
+          photos: [PHOTO_PRESETS[3]],
+          placeId: 'beerwulf',
+          parentReviewId: null,
+          orderSourceId: 'online-store',
+          fieldAnswers: { brewery: 'Westmalle', style: 'Belgian Tripel', abv: '9.5', serving: 'Bottle' },
+          p1ContextOpen: false,
+          p1DetailsOpen: true,
+          p3Step: 1
+        })
+      }
+    ];
+
+    const PROPOSALS = [
+      {
+        id: 'baseline',
+        badge: 'Current',
+        title: 'Current Form (Baseline)',
+        subtitle: 'Flat single scroll with 16+ inline category chips & expanded metadata',
+        summary: 'Faithful mockup of src/screens/review-composer/index.tsx today. Notice how 16 category chips push Name and Rating down, Ordered From wraps across multiple rows, and Notes sits below all dynamic category fields.',
+        pros: [
+          'Zero modals for Category or Ordered From',
+          'All fields immediately visible without expanding sections'
+        ],
+        cons: [
+          'High cognitive load above the fold (16 chips before typing a title)',
+          'Notes is buried at the very bottom below optional metadata',
+          'Flat visual hierarchy: required and optional fields look identical'
+        ],
+        hint: 'Scroll inside the phone to compare how far down Notes and Place sit compared to Proposals 1-3.'
+      },
+      {
+        id: 'p1',
+        badge: 'Selected',
+        title: 'Proposal 1: Quick-Log + Disclosure',
+        subtitle: 'Fast 5-second core canvas with "or" type pills & dedicated Place flow',
+        summary: 'Uses separated "Food / Drink" or "Place" pills so the entry type is clearly a choice, not tabs. Food/Drink reviews lead with Photos, Title, Rating, Category, and Notes with collapsible Where & How and Category Details below. Place reviews promote Place into the Core Card as mandatory (auto-filling title and venue type) and remove Where & How completely.',
+        pros: [
+          'Fastest logging path: core review fits completely above the fold',
+          'Separated "Food / Drink or Place" pills prevent tab-bar confusion',
+          'Place reviews make Place mandatory and drop irrelevant Where & How controls',
+          'Naturally adapts: casual users stay light, power users expand Details in 1 tap'
+        ],
+        cons: [
+          'Dynamic fields start collapsed on new reviews (mitigated by preview hints in the row subtitle)'
+        ],
+        hint: 'Switch between Food / Drink and Place using the "or" pills, try saving a Blank Place without selecting one, or expand Details.'
+      },
+      {
+        id: 'p2',
+        badge: 'Always Visible',
+        title: 'Proposal 2: Grouped Inspector Cards',
+        subtitle: 'Single scroll organized into 3 tiered cards with compact pickers',
+        summary: 'Nothing is hidden behind accordions, yet visual noise drops dramatically by grouping inputs into 3 cards: The Experience (primary), Classification & Context (native grouped rows), and Category Details (secondary subtle card with 2-column compact controls).',
+        pros: [
+          'Zero hidden fields: great if you regularly fill Place and category metadata',
+          'Strong visual separation using existing surface and surfaceSubtle tokens',
+          '2-column numeric fields and dot ratings cut dynamic field height in half'
+        ],
+        cons: [
+          'Still requires scrolling on categories with 5-6 dynamic fields (e.g. Dish > Sushi, Restaurant)'
+        ],
+        hint: 'Tap Category, Place, or Ordered via rows inside Card 2 to test the bottom sheets, and scroll to Card 3.'
+      },
+      {
+        id: 'p3',
+        badge: 'Guided',
+        title: 'Proposal 3: Two-Step with Early Save',
+        subtitle: 'Calm Step 1 (Essentials) + optional Step 2 (Context & Details)',
+        summary: 'Separates the core journal entry from optional metadata across two clean steps. A sticky Save button is always available on Step 1 so Step 2 is never mandatory. In Edit mode, switches cleanly to Basics | Details tabs.',
+        pros: [
+          'Lowest per-screen density; Step 1 almost never needs scrolling',
+          'Unmistakable separation between essentials and optional enrichment',
+          'Early Save avoids traditional wizard friction'
+        ],
+        cons: [
+          'Requires tapping "Add details" if you want to attach a Place on every review',
+          'Slightly more navigation state to maintain between Create (steps) and Edit (tabs)'
+        ],
+        hint: 'Use the sticky footer to move between Step 1 (Essentials) and Step 2 (Details), or try the "Edit Existing Beer" scenario.'
+      }
+    ];
+
+    /* =====================================================================
+       APP STATE
+       ===================================================================== */
+    const state = {
+      appTheme: 'light',
+      viewMode: 'focus', // 'focus' | 'compare'
+      activeProposal: 'p1',
+      activeScenario: 'fresh-dish',
+      includeBaselineInCompare: false,
+      form: SCENARIOS[0].buildState(),
+      // Active bottom sheet scoped to a specific rendered phone ('focus' or proposal id in compare mode)
+      sheet: null, // { hostId, type: 'category' | 'place' | 'orderSource' }
+      toast: null
+    };
+
+    /* =====================================================================
+       HELPERS
+       ===================================================================== */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getParentNode(entryType, parentId) {
+      const list = CATEGORY_TREE[entryType] || [];
+      return list.find((c) => c.id === parentId) || list[0] || null;
+    }
+
+    function getCategoryDisplay(form) {
+      const parent = getParentNode(form.entryType, form.parentId);
+      if (!parent) return { parentName: 'Category', subName: null, trail: 'Select category' };
+      const sub = form.subId ? parent.subs.find((s) => s.id === form.subId) : null;
+      return {
+        parentName: parent.name,
+        subName: sub ? sub.name : null,
+        trail: sub ? `${parent.name} > ${sub.name}` : parent.name
+      };
+    }
+
+    function getEffectiveFields(form) {
+      const parent = getParentNode(form.entryType, form.parentId);
+      if (!parent) return [];
+      const parentFields = (CATEGORY_FIELDS[parent.id] || []).map((f) => ({
+        ...f,
+        inheritedFrom: form.subId ? parent.name : null
+      }));
+      const subFields = form.subId
+        ? (CATEGORY_FIELDS[form.subId] || []).map((f) => ({ ...f, inheritedFrom: null }))
+        : [];
+      return [...parentFields, ...subFields];
+    }
+
+    function getSelectedPlace(form) {
+      return PLACES.find((p) => p.id === form.placeId) || null;
+    }
+
+    function getOrderSourceName(id) {
+      const found = ORDER_SOURCES.find((s) => s.id === id);
+      return found ? found.name : null;
+    }
+
+    function countFilledFields(form) {
+      const fields = getEffectiveFields(form);
+      let filled = 0;
+      for (const f of fields) {
+        if ((form.fieldAnswers[f.id] || '').trim()) filled++;
+      }
+      return { filled, total: fields.length };
+    }
+
+    function getContextSummary(form) {
+      const place = getSelectedPlace(form);
+      const sourceName = form.entryType === 'item' ? getOrderSourceName(form.orderSourceId) : null;
+      const linkedVisit = place && form.parentReviewId
+        ? place.venueReviews.find((vr) => vr.id === form.parentReviewId)
+        : null;
+
+      if (!place && !sourceName) return { text: 'Add place or delivery channel', hasData: false };
+      const parts = [];
+      if (place) parts.push(place.name);
+      else parts.push('No place');
+      if (linkedVisit) parts.push(`Visit ${linkedVisit.date}`);
+      else if (sourceName) parts.push(sourceName);
+      return { text: parts.join(' · '), hasData: Boolean(place) || (form.entryType === 'item' && form.orderSourceId !== 'in-person') };
+    }
+
+    function showToast(msg) {
+      state.toast = msg;
+      renderAllPhones();
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        state.toast = null;
+        renderAllPhones();
+      }, 2200);
+    }
+
+    /* =====================================================================
+       MUTATIONS
+       ===================================================================== */
+    function setAppTheme(theme) {
+      state.appTheme = theme;
+      renderChrome();
+      renderAllPhones();
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      state.sheet = null;
+      renderChrome();
+      renderAllPhones();
+    }
+
+    function toggleIncludeBaseline(checked) {
+      state.includeBaselineInCompare = checked;
+      renderChrome();
+      renderAllPhones();
+    }
+
+    function selectProposal(id) {
+      state.activeProposal = id;
+      state.sheet = null;
+      renderChrome();
+      renderAllPhones();
+    }
+
+    function selectScenario(id) {
+      const found = SCENARIOS.find((s) => s.id === id);
+      if (!found) return;
+      state.activeScenario = id;
+      state.form = found.buildState();
+      state.sheet = null;
+      renderChrome();
+      renderAllPhones();
+    }
+
+    function setEntryType(nextType) {
+      if (state.form.isEditing || state.form.entryType === nextType) return;
+      state.form.entryType = nextType;
+      const firstParent = CATEGORY_TREE[nextType][0];
+      state.form.parentId = firstParent.id;
+      state.form.subId = null;
+      state.form.fieldAnswers = {};
+      state.form.p1Error = null;
+      state.form.p1CustomVisitTitleOpen = false;
+      if (nextType === 'place') {
+        state.form.parentReviewId = null;
+        state.form.orderSourceId = 'in-person';
+        const pl = getSelectedPlace(state.form);
+        if (pl && pl.placeType === 'online_store') {
+          state.form.placeId = null;
+        }
+      }
+      renderAllPhones();
+    }
+
+    function setCategory(parentId, subId) {
+      state.form.parentId = parentId;
+      state.form.subId = subId || null;
+      renderAllPhones();
+    }
+
+    function updateField(key, value) {
+      state.form[key] = value;
+      // Avoid full re-render while typing in text inputs? Update summary badges smoothly without losing focus:
+      // For inputs we bind oninput to lightweight state update + sync badges; on blur or other controls full render.
+    }
+
+    function setTitleLive(val) {
+      state.form.title = val;
+      if (state.form.p1Error && val.trim()) {
+        state.form.p1Error = null;
+      }
+    }
+
+    function setNotesLive(val) {
+      state.form.notes = val;
+    }
+
+    function setRating(star) {
+      const half = star - 0.5;
+      state.form.rating = state.form.rating === half ? star : half;
+      renderAllPhones();
+    }
+
+    function addSamplePhoto() {
+      const next = PHOTO_PRESETS[state.form.photos.length % PHOTO_PRESETS.length];
+      state.form.photos = [...state.form.photos, next];
+      renderAllPhones();
+    }
+
+    function removePhoto(index) {
+      state.form.photos = state.form.photos.filter((_, i) => i !== index);
+      renderAllPhones();
+    }
+
+    function setDynamicField(fieldId, val, rerender = true) {
+      state.form.fieldAnswers = { ...state.form.fieldAnswers, [fieldId]: val };
+      if (rerender) renderAllPhones();
+    }
+
+    function toggleDynamicOption(fieldId, opt) {
+      const curr = state.form.fieldAnswers[fieldId] || '';
+      setDynamicField(fieldId, curr === opt ? '' : opt, true);
+    }
+
+    function selectPlace(placeId) {
+      state.form.placeId = placeId;
+      state.form.parentReviewId = null;
+      state.form.p1Error = null;
+      const place = PLACES.find((p) => p.id === placeId);
+      if (place) {
+        if (place.placeType === 'online_store' && state.form.entryType === 'item') {
+          state.form.orderSourceId = 'online-store';
+        }
+        if (state.form.entryType === 'place') {
+          state.form.title = place.name;
+          if (place.categoryMatch) {
+            state.form.parentId = place.categoryMatch;
+            state.form.subId = null;
+          }
+        }
+      } else if (state.form.entryType === 'place') {
+        state.form.title = '';
+        state.form.p1CustomVisitTitleOpen = false;
+      }
+      state.sheet = null;
+      renderAllPhones();
+    }
+
+    function selectParentReview(vrId) {
+      state.form.parentReviewId = vrId;
+      if (vrId) {
+        state.form.orderSourceId = 'in-person';
+      }
+      renderAllPhones();
+    }
+
+    function selectOrderSource(srcId, closeSheet = false) {
+      state.form.orderSourceId = state.form.orderSourceId === srcId && !closeSheet ? null : srcId;
+      if (closeSheet) state.sheet = null;
+      renderAllPhones();
+    }
+
+    function openSheet(hostId, type) {
+      state.sheet = { hostId, type };
+      renderAllPhones();
+    }
+
+    function closeSheet() {
+      state.sheet = null;
+      renderAllPhones();
+    }
+
+    function toggleP1Section(which) {
+      if (which === 'context') state.form.p1ContextOpen = !state.form.p1ContextOpen;
+      if (which === 'details') state.form.p1DetailsOpen = !state.form.p1DetailsOpen;
+      renderAllPhones();
+    }
+
+    function toggleP1CustomVisitTitle(open) {
+      state.form.p1CustomVisitTitleOpen = open;
+      if (!open) {
+        const pl = getSelectedPlace(state.form);
+        if (pl) state.form.title = pl.name;
+      }
+      renderAllPhones();
+    }
+
+    function setP3Step(step) {
+      state.form.p3Step = step;
+      renderAllPhones();
+    }
+
+    function handleFakeSave(proposalId) {
+      if (proposalId === 'p1') {
+        if (state.form.entryType === 'place') {
+          const pl = getSelectedPlace(state.form);
+          if (!pl) {
+            state.form.p1Error = 'Please select or add a place for this review.';
+            renderAllPhones();
+            return;
+          }
+          state.form.p1Error = null;
+          const finalTitle = state.form.title.trim() || pl.name;
+          const cat = getCategoryDisplay(state.form).trail;
+          showToast(`Saved Place review "${finalTitle}" (${state.form.rating.toFixed(1)}★ · ${cat})`);
+          return;
+        }
+        if (!state.form.title.trim()) {
+          state.form.p1Error = 'Please enter a food or drink name.';
+          renderAllPhones();
+          return;
+        }
+        state.form.p1Error = null;
+      }
+      const title = state.form.title.trim() || '(Untitled)';
+      const cat = getCategoryDisplay(state.form).trail;
+      showToast(`Saved "${title}" (${state.form.rating.toFixed(1)}★ · ${cat})`);
+    }
+
+    /* =====================================================================
+       SHARED UI FRAGMENTS
+       ===================================================================== */
+    const ICONS = {
+      chevronRight: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>',
+      chevronDown: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
+      chevronUp: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>',
+      photo: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>',
+      camera: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+      pin: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      globe: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+      tag: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+      sliders: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+      bag: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+      link: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+      utensils: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+      store: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9"/><path d="M9 21v-7h6v7"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>',
+      edit: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+      close: '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+    };
+
+    function renderStarSvg(fillMode, size = 24) {
+      // fillMode: 'full' | 'half' | 'empty'
+      const uid = Math.random().toString(36).slice(2, 8);
+      if (fillMode === 'full') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="var(--app-star)" stroke="var(--app-star)" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      }
+      if (fillMode === 'half') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" stroke="var(--app-star)" stroke-width="1.5"><defs><linearGradient id="hg-${uid}"><stop offset="50%" stop-color="var(--app-star)"/><stop offset="50%" stop-color="transparent"/></linearGradient></defs><polygon fill="url(#hg-${uid})" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--app-ink-faint)" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+    }
+
+    function renderRatingStars(rating, compact = false) {
+      const size = compact ? 22 : 26;
+      return [1, 2, 3, 4, 5].map((star) => {
+        const mode = rating >= star ? 'full' : rating >= star - 0.5 ? 'half' : 'empty';
+        return `<button type="button" onclick="setRating(${star})" title="Tap for .5, tap again for full" class="p-1 rounded-md active:scale-95 transition">${renderStarSvg(mode, size)}</button>`;
+      }).join('');
+    }
+
+    function renderSegmentedEntryType(form, compact = false) {
+      if (form.isEditing) return '';
+      const pad = compact ? 'py-1 text-[11px]' : 'py-1.5 text-xs';
+      return `
+        <div class="flex p-1 rounded-xl" style="background: var(--app-surface-subtle);">
+          ${[['item', 'Food / Drink'], ['place', 'Place']].map(([type, label]) => {
+            const active = form.entryType === type;
+            return `
+              <button type="button" onclick="setEntryType('${type}')" class="flex-1 ${pad} rounded-lg font-semibold transition" style="background: ${active ? 'var(--app-surface)' : 'transparent'}; color: ${active ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">
+                ${label}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderOrEntryTypePills(form) {
+      if (form.isEditing) return '';
+      const isItem = form.entryType === 'item';
+      const isPlace = form.entryType === 'place';
+      return `
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-medium px-0.5" style="color: var(--app-ink-muted);">What are you reviewing?</div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="setEntryType('item')" class="flex-1 py-2 px-3 rounded-full border flex items-center justify-center gap-1.5 text-xs font-semibold transition" style="background: ${isItem ? 'var(--app-accent)' : 'var(--app-surface)'}; color: ${isItem ? 'var(--app-accent-fg)' : 'var(--app-ink-muted)'}; border-color: ${isItem ? 'var(--app-accent)' : 'var(--app-divider)'};">
+              ${ICONS.utensils}
+              <span>Food / Drink</span>
+            </button>
+            <span class="text-[11px] font-medium shrink-0 select-none" style="color: var(--app-ink-faint);">or</span>
+            <button type="button" onclick="setEntryType('place')" class="flex-1 py-2 px-3 rounded-full border flex items-center justify-center gap-1.5 text-xs font-semibold transition" style="background: ${isPlace ? 'var(--app-accent)' : 'var(--app-surface)'}; color: ${isPlace ? 'var(--app-accent-fg)' : 'var(--app-ink-muted)'}; border-color: ${isPlace ? 'var(--app-accent)' : 'var(--app-divider)'};">
+              ${ICONS.store}
+              <span>Place</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPhotoStrip(form, compact = false) {
+      const box = compact ? 'w-14 h-14' : 'w-[68px] h-[68px]';
+      return `
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          <button type="button" onclick="addSamplePhoto()" class="${box} shrink-0 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 transition hover:opacity-80" style="border-color: var(--app-ink-faint); color: var(--app-ink-muted);">
+            ${ICONS.photo}
+            <span class="text-[10px] font-medium">Library</span>
+          </button>
+          <button type="button" onclick="addSamplePhoto()" class="${box} shrink-0 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 transition hover:opacity-80" style="border-color: var(--app-ink-faint); color: var(--app-ink-muted);">
+            ${ICONS.camera}
+            <span class="text-[10px] font-medium">Camera</span>
+          </button>
+          ${form.photos.map((p, idx) => `
+            <div class="${box} shrink-0 rounded-xl relative overflow-hidden flex items-end p-1.5" style="background: ${p.bg};">
+              <span class="text-[9px] font-medium text-white/90 drop-shadow">${p.label}</span>
+              <button type="button" onclick="removePhoto(${idx})" aria-label="Remove photo" class="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/65 text-white flex items-center justify-center">${ICONS.close}</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderPrefilledBanner(form) {
+      if (!form.prefilledContext) return '';
+      const place = getSelectedPlace(form);
+      if (!place) return '';
+      const vr = place.venueReviews.find((v) => v.id === form.parentReviewId);
+      return `
+        <div class="flex items-center gap-2 px-3 py-2 rounded-xl text-[11px]" style="background: var(--app-surface-subtle); color: var(--app-ink-muted);">
+          ${ICONS.link}
+          <span class="truncate">Logging at <strong style="color: var(--app-ink);">${escapeHtml(place.name)}</strong>${vr ? ` · ${vr.date} visit` : ''}</span>
+        </div>
+      `;
+    }
+
+    /* Compact dynamic field renderer used in Proposals 1, 2, 3 */
+    function renderCompactDynamicFields(form) {
+      const fields = getEffectiveFields(form);
+      if (fields.length === 0) {
+        return `<div class="text-xs py-2" style="color: var(--app-ink-muted);">No extra fields configured for this category.</div>`;
+      }
+
+      // Group adjacent short numeric fields into a 2-column row
+      const rows = [];
+      let i = 0;
+      while (i < fields.length) {
+        const curr = fields[i];
+        const next = fields[i + 1];
+        if (curr.short && next && next.short) {
+          rows.push([curr, next]);
+          i += 2;
+        } else {
+          rows.push([curr]);
+          i += 1;
+        }
+      }
+
+      return `
+        <div class="space-y-3">
+          ${rows.map((pair) => {
+            if (pair.length === 2) {
+              return `<div class="grid grid-cols-2 gap-2.5">${pair.map((f) => renderSingleCompactField(f, form)).join('')}</div>`;
+            }
+            return renderSingleCompactField(pair[0], form);
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderSingleCompactField(field, form) {
+      const val = form.fieldAnswers[field.id] || '';
+      const labelText = field.unit ? `${field.label} (${field.unit})` : field.label;
+
+      if (field.type === 'select') {
+        return `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-medium" style="color: var(--app-ink-muted);">${labelText}</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${field.options.map((opt) => {
+                const active = val === opt;
+                return `<button type="button" onclick="toggleDynamicOption('${field.id}', '${opt}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${opt}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (field.type === 'boolean') {
+        return `
+          <div class="flex items-center justify-between gap-2 py-0.5">
+            <span class="text-[11px] font-medium" style="color: var(--app-ink-muted);">${labelText}</span>
+            <div class="flex gap-1.5">
+              ${['Yes', 'No'].map((opt) => {
+                const active = val === opt;
+                return `<button type="button" onclick="toggleDynamicOption('${field.id}', '${opt}')" class="px-3 py-1 rounded-full text-[11px] font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${opt}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (field.type === 'rating') {
+        const numeric = Number(val) || 0;
+        return `
+          <div class="flex items-center justify-between gap-2 py-0.5">
+            <span class="text-[11px] font-medium" style="color: var(--app-ink-muted);">${labelText}</span>
+            <div class="flex items-center gap-1">
+              ${[1, 2, 3, 4, 5].map((step) => {
+                const filled = numeric >= step;
+                return `<button type="button" onclick="toggleDynamicOption('${field.id}', '${step}')" class="w-6 h-6 rounded-full text-[11px] font-semibold flex items-center justify-center transition" style="background: ${filled ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${filled ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${step}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-1">
+          <div class="text-[11px] font-medium" style="color: var(--app-ink-muted);">${labelText}</div>
+          <input
+            type="${field.type === 'number' ? 'text' : 'text'}"
+            value="${escapeHtml(val)}"
+            oninput="setDynamicField('${field.id}', this.value, false)"
+            onblur="renderAllPhones()"
+            placeholder="${field.placeholder || `Enter ${field.label.toLowerCase()}...`}"
+            class="w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none"
+            style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);"
+          />
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       BOTTOM SHEETS (Category, Place, Order Source)
+       ===================================================================== */
+    function renderSheetOverlay(hostId, form) {
+      if (!state.sheet || state.sheet.hostId !== hostId) return '';
+      const type = state.sheet.type;
+
+      let sheetTitle = '';
+      let sheetBody = '';
+
+      if (type === 'category') {
+        sheetTitle = form.entryType === 'place' ? 'Venue Type' : 'Select Category';
+        const parents = CATEGORY_TREE[form.entryType] || [];
+        const activeParent = getParentNode(form.entryType, form.parentId);
+        sheetBody = `
+          <div class="space-y-4">
+            <div class="space-y-2">
+              <div class="text-[11px] font-medium uppercase tracking-wider" style="color: var(--app-ink-faint);">Category</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${parents.map((cat) => {
+                  const active = activeParent && activeParent.id === cat.id;
+                  return `<button type="button" onclick="setCategory('${cat.id}', null)" class="px-3 py-1.5 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${cat.name}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            ${activeParent && activeParent.subs.length > 0 ? `
+              <div class="space-y-2 pt-3 border-t" style="border-color: var(--app-divider);">
+                <div class="text-[11px] font-medium uppercase tracking-wider" style="color: var(--app-ink-faint);">${activeParent.name} Sub-category (optional)</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="setCategory('${activeParent.id}', null); closeSheet();" class="px-3 py-1.5 rounded-full text-xs font-medium transition" style="background: ${!form.subId ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${!form.subId ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">General</button>
+                  ${activeParent.subs.map((sub) => {
+                    const active = form.subId === sub.id;
+                    return `<button type="button" onclick="setCategory('${activeParent.id}', '${sub.id}'); closeSheet();" class="px-3 py-1.5 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${sub.name}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <button type="button" onclick="closeSheet()" class="w-full py-2.5 rounded-xl text-xs font-semibold" style="background: var(--app-accent); color: var(--app-accent-fg);">Done</button>
+          </div>
+        `;
+      } else if (type === 'place') {
+        sheetTitle = form.entryType === 'place' ? 'Select or Add Place' : 'Select Place';
+        const filteredPlaces = form.entryType === 'place'
+          ? PLACES.filter((p) => p.placeType !== 'online_store')
+          : PLACES;
+        sheetBody = `
+          <div class="space-y-2">
+            ${filteredPlaces.map((p) => {
+              const active = form.placeId === p.id;
+              return `
+                <button type="button" onclick="selectPlace('${p.id}')" class="w-full text-left px-3 py-2.5 rounded-xl border flex items-center gap-2.5 transition" style="background: ${active ? 'var(--app-surface-subtle)' : 'var(--app-surface)'}; border-color: ${active ? 'var(--app-ink)' : 'var(--app-divider)'};">
+                  <span style="color: var(--app-ink-muted);">${p.placeType === 'online_store' ? ICONS.globe : ICONS.pin}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-semibold truncate">${p.name}</div>
+                    <div class="text-[11px] truncate" style="color: var(--app-ink-muted);">${p.subtitle}</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+            ${form.placeId ? `
+              <button type="button" onclick="selectPlace(null)" class="w-full py-2 rounded-xl text-xs font-medium border" style="border-color: var(--app-divider); color: var(--app-ink-muted);">Clear selected place</button>
+            ` : ''}
+          </div>
+        `;
+      } else if (type === 'orderSource') {
+        sheetTitle = 'Ordered via';
+        sheetBody = `
+          <div class="flex flex-wrap gap-2 pb-2">
+            ${ORDER_SOURCES.map((src) => {
+              const active = form.orderSourceId === src.id;
+              return `<button type="button" onclick="selectOrderSource('${src.id}', true)" class="px-3 py-1.5 rounded-full text-xs font-medium transition" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${src.name}</button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="absolute inset-0 z-30 flex flex-col justify-end" style="background: var(--app-scrim);" onclick="if(event.target===this) closeSheet()">
+          <div class="rounded-t-2xl p-4 space-y-3 border-t max-h-[75%] overflow-y-auto phone-scroll" style="background: var(--app-surface); border-color: var(--app-divider);">
+            <div class="w-9 h-1 rounded-full mx-auto" style="background: var(--app-divider);"></div>
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-semibold">${sheetTitle}</div>
+              <button type="button" onclick="closeSheet()" class="text-xs" style="color: var(--app-ink-muted);">Close</button>
+            </div>
+            ${sheetBody}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       PROPOSAL SCREEN RENDERERS
+       ===================================================================== */
+
+    /* --- BASELINE (Current src/screens/review-composer/index.tsx) --- */
+    function renderBaselineScreen(hostId, form) {
+      const parents = CATEGORY_TREE[form.entryType] || [];
+      const activeParent = getParentNode(form.entryType, form.parentId);
+      const place = getSelectedPlace(form);
+      const fields = getEffectiveFields(form);
+      const catDisp = getCategoryDisplay(form);
+
+      return `
+        <!-- Top Bar -->
+        <div class="px-4 py-2.5 flex items-center justify-between border-b shrink-0" style="border-color: var(--app-divider);">
+          <span class="text-xs" style="color: var(--app-ink-muted);">Cancel</span>
+          <span class="text-sm font-semibold">${form.isEditing ? 'Edit Review' : 'New Review'}</span>
+          <button type="button" onclick="handleFakeSave()" class="px-3 py-1 rounded-lg text-xs font-semibold" style="background: var(--app-accent); color: var(--app-accent-fg);">Save</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 space-y-4">
+          ${renderSegmentedEntryType(form)}
+
+          <!-- 2-Level Category + Sub-category Chips (All expanded) -->
+          <div class="space-y-2">
+            <div class="text-xs" style="color: var(--app-ink-muted);">Category</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${parents.map((cat) => {
+                const active = activeParent && activeParent.id === cat.id;
+                return `<button type="button" onclick="setCategory('${cat.id}', null)" class="px-2.5 py-1 rounded-full text-[11px] font-medium" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${cat.name}</button>`;
+              }).join('')}
+            </div>
+
+            ${activeParent && activeParent.subs.length > 0 ? `
+              <div class="p-2.5 rounded-xl border space-y-2" style="background: var(--app-surface); border-color: var(--app-divider);">
+                <div class="text-[11px]" style="color: var(--app-ink-muted);">↳ Sub-category (optional)</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="setCategory('${activeParent.id}', null)" class="px-2.5 py-1 rounded-full text-[11px] font-medium" style="background: ${!form.subId ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${!form.subId ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">General</button>
+                  ${activeParent.subs.map((sub) => {
+                    const active = form.subId === sub.id;
+                    return `<button type="button" onclick="setCategory('${activeParent.id}', '${sub.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${sub.name}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Title -->
+          <div class="space-y-1.5">
+            <div class="text-xs" style="color: var(--app-ink-muted);">${form.entryType === 'place' ? 'Place name' : 'Food or drink name'}</div>
+            <input type="text" value="${escapeHtml(form.title)}" oninput="setTitleLive(this.value)" placeholder="${form.entryType === 'place' ? 'e.g. Osteria Mozza, Red Frog' : 'e.g. Truffle Burrata, Westmalle Tripel'}" class="w-full px-3 py-2.5 rounded-xl border text-xs outline-none" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);" />
+          </div>
+
+          <!-- Rating -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs" style="color: var(--app-ink-muted);">Rating</span>
+              <span class="text-xs font-semibold tabular-nums" style="color: var(--app-star);">${form.rating.toFixed(1)} / 5.0</span>
+            </div>
+            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border" style="background: var(--app-surface); border-color: var(--app-divider);">
+              ${renderRatingStars(form.rating)}
+            </div>
+            <div class="text-[11px]" style="color: var(--app-ink-faint);">Tap for .5, tap again for full star, or drag across</div>
+          </div>
+
+          <!-- Photos -->
+          <div class="space-y-1.5">
+            <div class="text-xs" style="color: var(--app-ink-muted);">Photos</div>
+            ${renderPhotoStrip(form)}
+          </div>
+
+          <!-- Place -->
+          <div class="pt-3 border-t space-y-2" style="border-color: var(--app-divider);">
+            <div class="flex items-center justify-between">
+              <span class="text-xs" style="color: var(--app-ink-muted);">Place</span>
+              ${place ? `<button type="button" onclick="selectPlace(null)" class="text-[11px]" style="color: var(--app-ink-muted);">Clear</button>` : ''}
+            </div>
+            <button type="button" onclick="openSheet('${hostId}', 'place')" class="w-full px-3 py-2.5 rounded-xl border flex items-center gap-2.5 text-left" style="background: var(--app-surface); border-color: var(--app-divider);">
+              <span style="color: var(--app-ink-muted);">${place && place.placeType === 'online_store' ? ICONS.globe : ICONS.pin}</span>
+              <div class="flex-1 min-w-0">
+                ${place ? `
+                  <div class="text-xs font-medium truncate">${place.name}</div>
+                  <div class="text-[11px] truncate" style="color: var(--app-ink-muted);">${place.subtitle}</div>
+                ` : `<div class="text-xs" style="color: var(--app-ink-faint);">Search or add a place...</div>`}
+              </div>
+              <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+            </button>
+
+            ${form.entryType === 'item' && place && place.venueReviews.length > 0 ? `
+              <div class="space-y-1.5 pt-1">
+                <div class="text-[11px]" style="color: var(--app-ink-muted);">Link to place review (optional)</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="selectParentReview(null)" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${!form.parentReviewId ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${!form.parentReviewId ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">Standalone</button>
+                  ${place.venueReviews.map((vr) => {
+                    const active = form.parentReviewId === vr.id;
+                    return `<button type="button" onclick="selectParentReview('${vr.id}')" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${vr.title} (${vr.date})</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Ordered From (all 8 chips wrapped) -->
+          ${form.entryType === 'item' ? `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs" style="color: var(--app-ink-muted);">Ordered from (optional)</span>
+                <span class="text-[11px] font-semibold">+ Custom</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${ORDER_SOURCES.map((src) => {
+                  const active = form.orderSourceId === src.id;
+                  return `<button type="button" onclick="selectOrderSource('${src.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${src.name}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Dynamic Category Fields (full stack) -->
+          ${fields.length > 0 ? `
+            <div class="pt-3 border-t space-y-3" style="border-color: var(--app-divider);">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--app-ink-muted);">${catDisp.trail} Fields</span>
+                <span class="text-[11px]" style="color: var(--app-ink-faint);">Optional</span>
+              </div>
+              ${fields.map((field) => {
+                const val = form.fieldAnswers[field.id] || '';
+                const label = field.unit ? `${field.label} (${field.unit})` : field.label;
+                return `
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span style="color: var(--app-ink-muted);">${label}</span>
+                      ${field.inheritedFrom ? `<span style="color: var(--app-ink-faint);">${field.inheritedFrom}</span>` : ''}
+                    </div>
+                    ${field.type === 'select' ? `
+                      <div class="flex flex-wrap gap-1.5">
+                        ${field.options.map((opt) => {
+                          const active = val === opt;
+                          return `<button type="button" onclick="toggleDynamicOption('${field.id}', '${opt}')" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${opt}</button>`;
+                        }).join('')}
+                      </div>
+                    ` : field.type === 'boolean' ? `
+                      <div class="flex gap-1.5">
+                        ${['Yes', 'No'].map((opt) => {
+                          const active = val === opt;
+                          return `<button type="button" onclick="toggleDynamicOption('${field.id}', '${opt}')" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${opt}</button>`;
+                        }).join('')}
+                      </div>
+                    ` : field.type === 'rating' ? `
+                      <div class="flex flex-wrap gap-1.5">
+                        ${[1, 2, 3, 4, 5].map((step) => {
+                          const active = val === String(step);
+                          return `<button type="button" onclick="toggleDynamicOption('${field.id}', '${step}')" class="px-2.5 py-1 rounded-lg border text-[11px]" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-surface)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-ink-muted)'}; border-color: var(--app-divider);">${step} / 5</button>`;
+                        }).join('')}
+                      </div>
+                    ` : `
+                      <input type="text" value="${escapeHtml(val)}" oninput="setDynamicField('${field.id}', this.value, false)" placeholder="Enter ${field.label.toLowerCase()}..." class="w-full px-3 py-2 rounded-xl border text-xs outline-none" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);" />
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          <!-- Notes (buried at bottom) -->
+          <div class="space-y-1.5 pb-4">
+            <div class="text-xs" style="color: var(--app-ink-muted);">Notes</div>
+            <textarea rows="3" oninput="setNotesLive(this.value)" placeholder="Tasting notes, who you went with, what to order next time..." class="w-full px-3 py-2.5 rounded-xl border text-xs outline-none resize-none" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);">${escapeHtml(form.notes)}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- PROPOSAL 1: Quick-Log Canvas + Progressive Disclosure (Refined) --- */
+    function renderProposal1Screen(hostId, form) {
+      const isPlace = form.entryType === 'place';
+      const catDisp = getCategoryDisplay(form);
+      const place = getSelectedPlace(form);
+      const fields = getEffectiveFields(form);
+      const { filled, total } = countFilledFields(form);
+      const ctx = getContextSummary(form);
+      const previewLabels = fields.slice(0, 3).map((f) => f.label).join(', ') + (fields.length > 3 ? '...' : '');
+      const showOrderSource = !isPlace && !form.parentReviewId;
+      const showCustomTitleInput = isPlace && place && (form.p1CustomVisitTitleOpen || (form.title.trim() && form.title.trim() !== place.name));
+
+      return `
+        <!-- Top Bar -->
+        <div class="px-4 py-2.5 flex items-center justify-between border-b shrink-0" style="border-color: var(--app-divider);">
+          <span class="text-xs" style="color: var(--app-ink-muted);">Cancel</span>
+          <span class="text-sm font-semibold">${form.isEditing ? 'Edit Review' : isPlace ? 'New Place Review' : 'New Review'}</span>
+          <button type="button" onclick="handleFakeSave('p1')" class="px-3 py-1 rounded-lg text-xs font-semibold" style="background: var(--app-accent); color: var(--app-accent-fg);">Save</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 space-y-4">
+          ${form.p1Error ? `
+            <div class="px-3 py-2 rounded-xl border text-xs" style="background: var(--app-surface); border-color: var(--app-destructive); color: var(--app-destructive);">
+              ${escapeHtml(form.p1Error)}
+            </div>
+          ` : ''}
+
+          ${renderOrEntryTypePills(form)}
+          ${renderPrefilledBanner(form)}
+
+          <!-- TIER 1 & 2: Core Journal Card (Always visible, fits above the fold) -->
+          <div class="rounded-2xl border p-3.5 space-y-3.5" style="background: var(--app-surface); border-color: var(--app-divider);">
+            ${isPlace ? `
+              <!-- Mandatory Place Selector (Tier 1 for Place reviews) -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-medium" style="color: var(--app-ink-muted);">Place <span style="color: var(--app-destructive);">*</span></span>
+                  ${place ? `<button type="button" onclick="openSheet('${hostId}', 'place')" class="font-medium" style="color: var(--app-ink-muted);">Change</button>` : ''}
+                </div>
+                <button type="button" onclick="openSheet('${hostId}', 'place')" class="w-full px-3 py-2.5 rounded-xl border flex items-center gap-2.5 text-left transition" style="background: ${place ? 'var(--app-surface-subtle)' : 'var(--app-bg)'}; border-color: ${form.p1Error && !place ? 'var(--app-destructive)' : 'var(--app-divider)'};">
+                  <span style="color: ${place ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">${ICONS.pin}</span>
+                  <div class="flex-1 min-w-0">
+                    ${place ? `
+                      <div class="text-sm font-semibold truncate">${place.name}</div>
+                      <div class="text-[11px] truncate" style="color: var(--app-ink-muted);">${place.subtitle}</div>
+                    ` : `
+                      <div class="text-sm font-medium" style="color: var(--app-ink-faint);">Search or add a place...</div>
+                    `}
+                  </div>
+                  <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+                </button>
+
+                ${place ? (
+                  showCustomTitleInput ? `
+                    <div class="pt-1 space-y-1">
+                      <div class="flex items-center justify-between text-[11px]">
+                        <span style="color: var(--app-ink-muted);">Visit title (optional)</span>
+                        <button type="button" onclick="toggleP1CustomVisitTitle(false)" style="color: var(--app-ink-faint);">Reset</button>
+                      </div>
+                      <input type="text" value="${escapeHtml(form.title)}" oninput="setTitleLive(this.value)" placeholder="e.g. Friday dinner with friends" class="w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none" style="background: var(--app-bg); border-color: var(--app-divider); color: var(--app-ink);" />
+                    </div>
+                  ` : `
+                    <button type="button" onclick="toggleP1CustomVisitTitle(true)" class="inline-flex items-center gap-1 text-[11px] pt-0.5" style="color: var(--app-ink-faint);">
+                      ${ICONS.edit}
+                      <span>Customize visit title (defaults to place name)</span>
+                    </button>
+                  `
+                ) : ''}
+              </div>
+
+              <!-- Photos -->
+              ${renderPhotoStrip(form, true)}
+            ` : `
+              <!-- Photos -->
+              ${renderPhotoStrip(form, true)}
+
+              <!-- Hero Title Input -->
+              <div class="border-b pb-2" style="border-color: ${form.p1Error && !form.title.trim() ? 'var(--app-destructive)' : 'var(--app-divider)'};">
+                <input
+                  type="text"
+                  value="${escapeHtml(form.title)}"
+                  oninput="setTitleLive(this.value)"
+                  placeholder="What did you have?"
+                  class="w-full bg-transparent text-base font-semibold outline-none"
+                  style="color: var(--app-ink);"
+                />
+              </div>
+            `}
+
+            <!-- Inline Rating Row -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center -ml-1">
+                ${renderRatingStars(form.rating, true)}
+              </div>
+              <span class="text-xs font-semibold tabular-nums px-2 py-0.5 rounded-md" style="background: var(--app-surface-subtle); color: var(--app-star);">${form.rating.toFixed(1)} / 5.0</span>
+            </div>
+
+            <!-- Compact Category / Venue Type Selector -->
+            <button type="button" onclick="openSheet('${hostId}', 'category')" class="w-full px-3 py-2 rounded-xl flex items-center justify-between text-left transition hover:opacity-85" style="background: var(--app-surface-subtle);">
+              <div class="flex items-center gap-2 min-w-0">
+                <span style="color: var(--app-ink-muted);">${ICONS.tag}</span>
+                <span class="text-xs" style="color: var(--app-ink-muted);">${isPlace ? 'Venue type' : 'Category'}</span>
+              </div>
+              <span class="text-xs font-semibold flex items-center gap-0.5 shrink-0">
+                ${catDisp.trail}
+                <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+              </span>
+            </button>
+
+            <!-- Notes right inside core canvas -->
+            <textarea
+              rows="2"
+              oninput="setNotesLive(this.value)"
+              placeholder="${isPlace ? 'Vibe, service, seating tips, who you went with...' : 'Quick tasting notes, highlights, or who you went with...'}"
+              class="w-full px-3 py-2 rounded-xl border text-xs outline-none resize-none"
+              style="background: var(--app-bg); border-color: var(--app-divider); color: var(--app-ink);"
+            >${escapeHtml(form.notes)}</textarea>
+          </div>
+
+          <!-- TIER 3 & 4: Progressive Disclosure Inspector Rows -->
+          <div class="space-y-2.5 pb-4">
+            <div class="text-[10px] font-semibold uppercase tracking-wider px-1" style="color: var(--app-ink-faint);">${isPlace ? 'Optional Details' : 'Optional Context & Details'}</div>
+
+            <!-- Collapsible Row 1: Where & How (Food / Drink only) -->
+            ${!isPlace ? `
+              <div class="rounded-2xl border overflow-hidden" style="background: var(--app-surface); border-color: var(--app-divider);">
+                <button type="button" onclick="toggleP1Section('context')" class="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span style="color: ${ctx.hasData ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">${place && place.placeType === 'online_store' ? ICONS.globe : ICONS.pin}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold">Where &amp; How</div>
+                      <div class="text-[11px] truncate" style="color: ${ctx.hasData ? 'var(--app-ink-muted)' : 'var(--app-ink-faint)'};">${escapeHtml(ctx.text)}</div>
+                    </div>
+                  </div>
+                  <span style="color: var(--app-ink-faint);">${form.p1ContextOpen ? ICONS.chevronUp : ICONS.chevronDown}</span>
+                </button>
+
+                ${form.p1ContextOpen ? `
+                  <div class="px-3.5 pb-3.5 pt-2 border-t space-y-3" style="border-color: var(--app-divider);">
+                    <!-- Place row -->
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between text-[11px]">
+                        <span style="color: var(--app-ink-muted);">Place</span>
+                        ${place ? `<button type="button" onclick="selectPlace(null)" style="color: var(--app-ink-faint);">Clear</button>` : ''}
+                      </div>
+                      <button type="button" onclick="openSheet('${hostId}', 'place')" class="w-full px-3 py-2 rounded-xl border flex items-center justify-between text-left" style="background: var(--app-bg); border-color: var(--app-divider);">
+                        <span class="text-xs truncate" style="color: ${place ? 'var(--app-ink)' : 'var(--app-ink-faint)'};">${place ? place.name : 'Search or add a place...'}</span>
+                        <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+                      </button>
+                    </div>
+
+                    <!-- Conditional Venue Review Link -->
+                    ${place && place.venueReviews.length > 0 ? `
+                      <div class="space-y-1.5">
+                        <div class="text-[11px]" style="color: var(--app-ink-muted);">Link to venue visit</div>
+                        <div class="flex flex-wrap gap-1.5">
+                          <button type="button" onclick="selectParentReview(null)" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${!form.parentReviewId ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${!form.parentReviewId ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">Standalone</button>
+                          ${place.venueReviews.map((vr) => {
+                            const active = form.parentReviewId === vr.id;
+                            return `<button type="button" onclick="selectParentReview('${vr.id}')" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${vr.date} visit</button>`;
+                          }).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+
+                    <!-- Compact Ordered via selector -->
+                    ${showOrderSource ? `
+                      <div class="flex items-center justify-between pt-1">
+                        <span class="text-[11px]" style="color: var(--app-ink-muted);">Ordered via</span>
+                        <button type="button" onclick="openSheet('${hostId}', 'orderSource')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium" style="background: var(--app-chip-bg); color: var(--app-chip-fg);">
+                          ${getOrderSourceName(form.orderSourceId) || 'Select'}
+                          ${ICONS.chevronRight}
+                        </button>
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            <!-- Collapsible Row 2: Dynamic Category Details -->
+            ${fields.length > 0 ? `
+              <div class="rounded-2xl border overflow-hidden" style="background: var(--app-surface); border-color: var(--app-divider);">
+                <button type="button" onclick="toggleP1Section('details')" class="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span style="color: ${filled > 0 ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">${ICONS.sliders}</span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold">${catDisp.subName || catDisp.parentName} Details</span>
+                        ${filled > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold" style="background: var(--app-surface-subtle); color: var(--app-ink);">${filled}/${total}</span>` : ''}
+                      </div>
+                      <div class="text-[11px] truncate" style="color: var(--app-ink-faint);">${filled > 0 ? `${filled} of ${total} filled` : previewLabels}</div>
+                    </div>
+                  </div>
+                  <span style="color: var(--app-ink-faint);">${form.p1DetailsOpen ? ICONS.chevronUp : ICONS.chevronDown}</span>
+                </button>
+
+                ${form.p1DetailsOpen ? `
+                  <div class="px-3.5 pb-3.5 pt-2.5 border-t" style="border-color: var(--app-divider); background: var(--app-surface-subtle);">
+                    ${renderCompactDynamicFields(form)}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- PROPOSAL 2: Grouped Inspector Cards (Always Visible) --- */
+    function renderProposal2Screen(hostId, form) {
+      const catDisp = getCategoryDisplay(form);
+      const place = getSelectedPlace(form);
+      const fields = getEffectiveFields(form);
+      const { filled, total } = countFilledFields(form);
+      const showOrderSource = form.entryType === 'item' && !form.parentReviewId;
+
+      return `
+        <!-- Top Bar -->
+        <div class="px-4 py-2.5 flex items-center justify-between border-b shrink-0" style="border-color: var(--app-divider);">
+          <span class="text-xs" style="color: var(--app-ink-muted);">Cancel</span>
+          <span class="text-sm font-semibold">${form.isEditing ? 'Edit Review' : 'New Review'}</span>
+          <button type="button" onclick="handleFakeSave()" class="px-3 py-1 rounded-lg text-xs font-semibold" style="background: var(--app-accent); color: var(--app-accent-fg);">Save</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 space-y-4">
+          ${renderPrefilledBanner(form)}
+
+          <!-- CARD 1: The Experience (Primary Surface) -->
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider px-1" style="color: var(--app-ink-faint);">1. The Experience</div>
+            <div class="rounded-2xl border p-3.5 space-y-3" style="background: var(--app-surface); border-color: var(--app-divider);">
+              ${renderPhotoStrip(form, true)}
+              <input
+                type="text"
+                value="${escapeHtml(form.title)}"
+                oninput="setTitleLive(this.value)"
+                placeholder="${form.entryType === 'place' ? 'Place name...' : 'Food or drink name...'}"
+                class="w-full bg-transparent text-base font-semibold outline-none border-b pb-1.5"
+                style="border-color: var(--app-divider); color: var(--app-ink);"
+              />
+              <div class="flex items-center justify-between">
+                <div class="flex items-center -ml-1">${renderRatingStars(form.rating, true)}</div>
+                <span class="text-xs font-semibold tabular-nums" style="color: var(--app-star);">${form.rating.toFixed(1)} / 5.0</span>
+              </div>
+              <textarea
+                rows="2"
+                oninput="setNotesLive(this.value)"
+                placeholder="Notes, flavors, what to order next time..."
+                class="w-full px-2.5 py-2 rounded-xl border text-xs outline-none resize-none"
+                style="background: var(--app-bg); border-color: var(--app-divider); color: var(--app-ink);"
+              >${escapeHtml(form.notes)}</textarea>
+            </div>
+          </div>
+
+          <!-- CARD 2: Classification & Context (Native Grouped List) -->
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-semibold uppercase tracking-wider px-1" style="color: var(--app-ink-faint);">2. Classification &amp; Place</div>
+            <div class="rounded-2xl border divide-y overflow-hidden" style="background: var(--app-surface); border-color: var(--app-divider);">
+              ${!form.isEditing ? `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2" style="border-color: var(--app-divider);">
+                  <span class="text-xs" style="color: var(--app-ink-muted);">Type</span>
+                  <div class="inline-flex rounded-lg p-0.5 text-[11px]" style="background: var(--app-surface-subtle);">
+                    ${[['item', 'Food / Drink'], ['place', 'Place']].map(([t, lbl]) => {
+                      const active = form.entryType === t;
+                      return `<button type="button" onclick="setEntryType('${t}')" class="px-2.5 py-1 rounded-md font-medium" style="background: ${active ? 'var(--app-surface)' : 'transparent'}; color: ${active ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">${lbl}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <button type="button" onclick="openSheet('${hostId}', 'category')" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left" style="border-color: var(--app-divider);">
+                <span class="text-xs" style="color: var(--app-ink-muted);">Category</span>
+                <span class="flex items-center gap-1 text-xs font-medium truncate">
+                  ${catDisp.trail}
+                  <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+                </span>
+              </button>
+
+              <button type="button" onclick="openSheet('${hostId}', 'place')" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left" style="border-color: var(--app-divider);">
+                <span class="text-xs" style="color: var(--app-ink-muted);">Place</span>
+                <span class="flex items-center gap-1 text-xs truncate" style="color: ${place ? 'var(--app-ink)' : 'var(--app-ink-faint)'}; font-weight: ${place ? '500' : '400'};">
+                  ${place ? place.name : 'Optional'}
+                  <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+                </span>
+              </button>
+
+              ${form.entryType === 'item' && place && place.venueReviews.length > 0 ? `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2" style="border-color: var(--app-divider);">
+                  <span class="text-xs" style="color: var(--app-ink-muted);">Visit</span>
+                  <div class="flex gap-1">
+                    <button type="button" onclick="selectParentReview(null)" class="px-2 py-0.5 rounded-full text-[11px]" style="background: ${!form.parentReviewId ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${!form.parentReviewId ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">None</button>
+                    ${place.venueReviews.map((vr) => {
+                      const active = form.parentReviewId === vr.id;
+                      return `<button type="button" onclick="selectParentReview('${vr.id}')" class="px-2 py-0.5 rounded-full text-[11px]" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${vr.date}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${showOrderSource ? `
+                <button type="button" onclick="openSheet('${hostId}', 'orderSource')" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left" style="border-color: var(--app-divider);">
+                  <span class="text-xs" style="color: var(--app-ink-muted);">Ordered via</span>
+                  <span class="flex items-center gap-1 text-xs font-medium">
+                    ${getOrderSourceName(form.orderSourceId) || 'None'}
+                    <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+                  </span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- CARD 3: Dynamic Category Details (Visibly Secondary Muted Card) -->
+          ${fields.length > 0 ? `
+            <div class="space-y-1.5 pb-4">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--app-ink-faint);">3. ${catDisp.subName || catDisp.parentName} Details</span>
+                <span class="text-[10px]" style="color: var(--app-ink-faint);">${filled > 0 ? `${filled}/${total} filled` : 'Optional'}</span>
+              </div>
+              <div class="rounded-2xl border p-3.5" style="background: var(--app-surface-subtle); border-color: var(--app-divider);">
+                ${renderCompactDynamicFields(form)}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /* --- PROPOSAL 3: Two-Step Guided Flow with Early Save --- */
+    function renderProposal3Screen(hostId, form) {
+      const catDisp = getCategoryDisplay(form);
+      const place = getSelectedPlace(form);
+      const fields = getEffectiveFields(form);
+      const { filled } = countFilledFields(form);
+      const step = form.p3Step;
+      const detailsCount = (place ? 1 : 0) + (form.entryType === 'item' && form.orderSourceId && form.orderSourceId !== 'in-person' ? 1 : 0) + filled;
+      const showOrderSource = form.entryType === 'item' && !form.parentReviewId;
+
+      return `
+        <!-- Top Bar -->
+        <div class="px-4 py-2.5 flex items-center justify-between border-b shrink-0" style="border-color: var(--app-divider);">
+          <span class="text-xs" style="color: var(--app-ink-muted);">Cancel</span>
+          <div class="text-center">
+            <div class="text-sm font-semibold leading-tight">${form.isEditing ? 'Edit Review' : 'New Review'}</div>
+            ${!form.isEditing ? `<div class="text-[10px]" style="color: var(--app-ink-muted);">Step ${step} of 2 · ${step === 1 ? 'Essentials' : 'Optional Details'}</div>` : ''}
+          </div>
+          <button type="button" onclick="handleFakeSave()" class="px-3 py-1 rounded-lg text-xs font-semibold" style="background: var(--app-accent); color: var(--app-accent-fg);">Save</button>
+        </div>
+
+        <!-- Edit mode tabs OR Create mode progress bar -->
+        ${form.isEditing ? `
+          <div class="px-4 pt-2.5 shrink-0">
+            <div class="flex p-1 rounded-xl" style="background: var(--app-surface-subtle);">
+              <button type="button" onclick="setP3Step(1)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition" style="background: ${step === 1 ? 'var(--app-surface)' : 'transparent'}; color: ${step === 1 ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">Basics</button>
+              <button type="button" onclick="setP3Step(2)" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition" style="background: ${step === 2 ? 'var(--app-surface)' : 'transparent'}; color: ${step === 2 ? 'var(--app-ink)' : 'var(--app-ink-muted)'};">Details ${detailsCount > 0 ? `(${detailsCount})` : ''}</button>
+            </div>
+          </div>
+        ` : `
+          <div class="flex gap-1.5 px-4 pt-2.5 shrink-0">
+            <div class="h-1 flex-1 rounded-full" style="background: var(--app-accent);"></div>
+            <div class="h-1 flex-1 rounded-full transition" style="background: ${step === 2 ? 'var(--app-accent)' : 'var(--app-divider)'};"></div>
+          </div>
+        `}
+
+        <!-- Step Body -->
+        <div class="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 space-y-4">
+          ${step === 1 ? `
+            ${renderSegmentedEntryType(form)}
+            ${renderPrefilledBanner(form)}
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Photos</div>
+              ${renderPhotoStrip(form)}
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">${form.entryType === 'place' ? 'Place name' : 'Name'}</div>
+              <input
+                type="text"
+                value="${escapeHtml(form.title)}"
+                oninput="setTitleLive(this.value)"
+                placeholder="${form.entryType === 'place' ? 'e.g. Osteria Mozza' : 'e.g. Truffle Burrata'}"
+                class="w-full px-3 py-2.5 rounded-xl border text-sm font-medium outline-none"
+                style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Category</div>
+              <button type="button" onclick="openSheet('${hostId}', 'category')" class="w-full px-3 py-2.5 rounded-xl border flex items-center justify-between text-left" style="background: var(--app-surface); border-color: var(--app-divider);">
+                <span class="flex items-center gap-2 text-xs font-medium">
+                  <span style="color: var(--app-ink-muted);">${ICONS.tag}</span>
+                  ${catDisp.trail}
+                </span>
+                <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+              </button>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium" style="color: var(--app-ink-muted);">Rating</span>
+                <span class="text-xs font-semibold tabular-nums" style="color: var(--app-star);">${form.rating.toFixed(1)} / 5.0</span>
+              </div>
+              <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border" style="background: var(--app-surface); border-color: var(--app-divider);">
+                ${renderRatingStars(form.rating)}
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pb-2">
+              <div class="text-xs font-medium" style="color: var(--app-ink-muted);">Notes</div>
+              <textarea
+                rows="3"
+                oninput="setNotesLive(this.value)"
+                placeholder="First impressions, standout flavors, would you order it again?"
+                class="w-full px-3 py-2.5 rounded-xl border text-xs outline-none resize-none"
+                style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);"
+              >${escapeHtml(form.notes)}</textarea>
+            </div>
+          ` : `
+            <!-- Step 2 Summary Pill -->
+            <div class="px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs" style="background: var(--app-surface-subtle);">
+              <span class="font-medium truncate">${escapeHtml(form.title.trim() || 'Untitled review')}</span>
+              <span class="shrink-0 tabular-nums font-semibold" style="color: var(--app-star);">${form.rating.toFixed(1)}★ · <span style="color: var(--app-ink-muted); font-weight: 400;">${catDisp.subName || catDisp.parentName}</span></span>
+            </div>
+
+            <!-- Where & How Card -->
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wider px-1" style="color: var(--app-ink-faint);">Where &amp; How</div>
+              <div class="rounded-2xl border p-3.5 space-y-3" style="background: var(--app-surface); border-color: var(--app-divider);">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span style="color: var(--app-ink-muted);">Place</span>
+                    ${place ? `<button type="button" onclick="selectPlace(null)" style="color: var(--app-ink-faint);">Clear</button>` : ''}
+                  </div>
+                  <button type="button" onclick="openSheet('${hostId}', 'place')" class="w-full px-3 py-2 rounded-xl border flex items-center justify-between text-left" style="background: var(--app-bg); border-color: var(--app-divider);">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <span style="color: var(--app-ink-muted);">${place && place.placeType === 'online_store' ? ICONS.globe : ICONS.pin}</span>
+                      <span class="text-xs truncate" style="color: ${place ? 'var(--app-ink)' : 'var(--app-ink-faint)'};">${place ? place.name : 'Search or add a place...'}</span>
+                    </span>
+                    <span style="color: var(--app-ink-faint);">${ICONS.chevronRight}</span>
+                  </button>
+                </div>
+
+                ${form.entryType === 'item' && place && place.venueReviews.length > 0 ? `
+                  <div class="space-y-1.5">
+                    <div class="text-[11px]" style="color: var(--app-ink-muted);">Link to venue visit</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button type="button" onclick="selectParentReview(null)" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${!form.parentReviewId ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${!form.parentReviewId ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">Standalone</button>
+                      ${place.venueReviews.map((vr) => {
+                        const active = form.parentReviewId === vr.id;
+                        return `<button type="button" onclick="selectParentReview('${vr.id}')" class="px-2.5 py-1 rounded-full text-[11px]" style="background: ${active ? 'var(--app-chip-active-bg)' : 'var(--app-chip-bg)'}; color: ${active ? 'var(--app-chip-active-fg)' : 'var(--app-chip-fg)'};">${vr.title} (${vr.date})</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                ${showOrderSource ? `
+                  <div class="flex items-center justify-between pt-1 border-t" style="border-color: var(--app-divider);">
+                    <span class="text-[11px]" style="color: var(--app-ink-muted);">Ordered via</span>
+                    <button type="button" onclick="openSheet('${hostId}', 'orderSource')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium" style="background: var(--app-chip-bg); color: var(--app-chip-fg);">
+                      ${getOrderSourceName(form.orderSourceId) || 'Select'}
+                      ${ICONS.chevronRight}
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Category Details Card -->
+            ${fields.length > 0 ? `
+              <div class="space-y-1.5 pb-2">
+                <div class="text-[10px] font-semibold uppercase tracking-wider px-1" style="color: var(--app-ink-faint);">${catDisp.trail} Details</div>
+                <div class="rounded-2xl border p-3.5" style="background: var(--app-surface); border-color: var(--app-divider);">
+                  ${renderCompactDynamicFields(form)}
+                </div>
+              </div>
+            ` : ''}
+          `}
+        </div>
+
+        <!-- Sticky Bottom Footer (Create Mode) -->
+        ${!form.isEditing ? `
+          <div class="px-4 py-2.5 border-t flex items-center gap-2 shrink-0" style="background: var(--app-bg); border-color: var(--app-divider);">
+            ${step === 1 ? `
+              <button type="button" onclick="setP3Step(2)" class="flex-1 py-2.5 px-3 rounded-xl border text-xs font-semibold transition" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);">
+                Add details ${detailsCount > 0 ? `(${detailsCount})` : ''} &rarr;
+              </button>
+              <button type="button" onclick="handleFakeSave()" class="px-5 py-2.5 rounded-xl text-xs font-semibold transition" style="background: var(--app-accent); color: var(--app-accent-fg);">
+                Save
+              </button>
+            ` : `
+              <button type="button" onclick="setP3Step(1)" class="px-4 py-2.5 rounded-xl border text-xs font-semibold transition" style="background: var(--app-surface); border-color: var(--app-divider); color: var(--app-ink);">
+                &larr; Back
+              </button>
+              <button type="button" onclick="handleFakeSave()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold transition" style="background: var(--app-accent); color: var(--app-accent-fg);">
+                Save Review
+              </button>
+            `}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function buildPhoneInnerHtml(hostId, proposalId) {
+      let body = '';
+      if (proposalId === 'baseline') body = renderBaselineScreen(hostId, state.form);
+      else if (proposalId === 'p1') body = renderProposal1Screen(hostId, state.form);
+      else if (proposalId === 'p2') body = renderProposal2Screen(hostId, state.form);
+      else if (proposalId === 'p3') body = renderProposal3Screen(hostId, state.form);
+
+      return `
+        <!-- Android Status Bar -->
+        <div class="px-6 pt-3 pb-1.5 flex items-center justify-between text-[11px] select-none shrink-0" style="color: var(--app-ink-muted);">
+          <span class="font-medium tabular-nums">19:42</span>
+          <div class="w-3.5 h-3.5 rounded-full" style="background: var(--app-divider);"></div>
+          <div class="flex items-center gap-1.5">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+            <svg class="w-3.5 h-3" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="18" height="10" rx="2"/><rect x="3.5" y="5.5" width="11" height="5" rx="0.8" fill="currentColor" stroke="none"/><path d="M21 6.5v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <!-- Viewport -->
+        <div class="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+          ${body}
+          ${renderSheetOverlay(hostId, state.form)}
+          ${state.toast ? `
+            <div class="absolute bottom-3 inset-x-4 z-40 px-3 py-2 rounded-xl text-[11px] font-medium text-center shadow-lg" style="background: var(--app-accent); color: var(--app-accent-fg);">
+              ${escapeHtml(state.toast)}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Android Gesture Pill -->
+        <div class="py-1.5 flex justify-center shrink-0" style="background: var(--app-bg);">
+          <div class="w-24 h-1 rounded-full" style="background: var(--app-divider);"></div>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       PAGE CHROME & LAYOUT RENDERING
+       ===================================================================== */
+    function renderChrome() {
+      // Theme buttons
+      const setBtn = (el, active) => {
+        el.style.background = active ? 'var(--primary)' : 'transparent';
+        el.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      };
+      setBtn(document.getElementById('btn-theme-light'), state.appTheme === 'light');
+      setBtn(document.getElementById('btn-theme-dark'), state.appTheme === 'dark');
+      setBtn(document.getElementById('btn-view-focus'), state.viewMode === 'focus');
+      setBtn(document.getElementById('btn-view-compare'), state.viewMode === 'compare');
+
+      // Scenarios
+      document.getElementById('scenario-bar').innerHTML = SCENARIOS.map((sc) => {
+        const active = state.activeScenario === sc.id;
+        return `
+          <button
+            type="button"
+            onclick="selectScenario('${sc.id}')"
+            class="px-2.5 py-1 rounded-lg text-xs font-medium border transition"
+            style="background: ${active ? 'var(--primary)' : 'var(--background)'}; color: ${active ? 'var(--primary-foreground)' : 'var(--muted-foreground)'}; border-color: ${active ? 'var(--primary)' : 'var(--border)'};"
+          >
+            ${sc.label}
+          </button>
+        `;
+      }).join('');
+
+      // Toggle views
+      document.getElementById('layout-focus').classList.toggle('hidden', state.viewMode !== 'focus');
+      document.getElementById('layout-compare').classList.toggle('hidden', state.viewMode !== 'compare');
+
+      // Proposal navigation
+      document.getElementById('proposal-nav').innerHTML = PROPOSALS.map((p) => {
+        const active = state.activeProposal === p.id;
+        return `
+          <button
+            type="button"
+            onclick="selectProposal('${p.id}')"
+            class="w-full text-left px-3 py-2.5 rounded-xl border transition space-y-0.5"
+            style="background: ${active ? 'var(--primary)' : 'var(--background)'}; color: ${active ? 'var(--primary-foreground)' : 'var(--foreground)'}; border-color: ${active ? 'var(--primary)' : 'var(--border)'};"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold">${p.title}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style="background: ${active ? 'rgba(255,255,255,0.16)' : 'var(--card)'}; color: ${active ? 'var(--primary-foreground)' : 'var(--muted-foreground)'};">${p.badge}</span>
+            </div>
+            <div class="text-[11px]" style="opacity: ${active ? '0.82' : '0.72'};">${p.subtitle}</div>
+          </button>
+        `;
+      }).join('');
+
+      // Active proposal spec
+      const activeProp = PROPOSALS.find((p) => p.id === state.activeProposal);
+      document.getElementById('proposal-spec').innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-sm font-semibold">${activeProp.title}</div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full border font-medium" style="border-color: var(--border); color: var(--muted-foreground);">${activeProp.badge}</span>
+        </div>
+        <p class="text-xs leading-relaxed text-[var(--muted-foreground)]">${activeProp.summary}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t text-xs" style="border-color: var(--border);">
+          <div class="space-y-1">
+            <div class="font-semibold text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">Strengths</div>
+            <ul class="space-y-1 list-disc pl-4 text-[var(--muted-foreground)]">
+              ${activeProp.pros.map((x) => `<li>${x}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="space-y-1">
+            <div class="font-semibold text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">Trade-offs</div>
+            <ul class="space-y-1 list-disc pl-4 text-[var(--muted-foreground)]">
+              ${activeProp.cons.map((x) => `<li>${x}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('focus-hint').textContent = activeProp.hint;
+    }
+
+    function renderAllPhones() {
+      const themeClass = state.appTheme === 'dark' ? 'app-dark' : 'app-light';
+
+      if (state.viewMode === 'focus') {
+        const phone = document.getElementById('focus-phone');
+        phone.className = `phone-frame ${themeClass} border border-[var(--border)]`;
+        phone.innerHTML = buildPhoneInnerHtml('focus', state.activeProposal);
+      } else {
+        const list = state.includeBaselineInCompare
+          ? PROPOSALS
+          : PROPOSALS.filter((p) => p.id !== 'baseline');
+        const grid = document.getElementById('compare-grid');
+        grid.className = list.length === 4
+          ? 'grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6 justify-items-center'
+          : 'grid grid-cols-1 xl:grid-cols-3 gap-6 justify-items-center';
+
+        grid.innerHTML = list.map((p) => `
+          <div class="flex flex-col items-center space-y-2.5 w-full max-w-[360px]">
+            <div class="text-center space-y-0.5 px-2">
+              <div class="inline-flex items-center gap-1.5">
+                <span class="text-sm font-semibold">${p.title}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">${p.badge}</span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)]">${p.subtitle}</div>
+            </div>
+            <div class="p-2 rounded-[40px] bg-[var(--card)] border border-[var(--border)] shadow-lg">
+              <div class="phone-frame phone-frame-compact ${themeClass} border border-[var(--border)]">
+                ${buildPhoneInnerHtml(p.id, p.id)}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Initialize
+    renderChrome();
+    renderAllPhones();
+  </script>
+</body>
+</html>
