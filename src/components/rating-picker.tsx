@@ -36,10 +36,12 @@ export function RatingPicker({
   value,
   onChange,
   label = 'Rating',
+  compact = false,
 }: {
   value: number;
   onChange: (rating: number) => void;
   label?: string;
+  compact?: boolean;
 }) {
   const { colors } = useAppTheme();
   const [rowWidth, setRowWidth] = useState(0);
@@ -81,6 +83,62 @@ export function RatingPicker({
     const relativeX = event.nativeEvent.pageX - rowPageX;
     onChange(ratingFromPosition(relativeX, rowWidth));
   };
+
+  if (compact) {
+    return (
+      <View style={styles.compactRow}>
+        <View
+          ref={containerRef}
+          onLayout={handleLayout}
+          onTouchStart={handleTouchStart}
+          onMoveShouldSetResponder={handleMoveShouldSetResponder}
+          onResponderMove={handleResponderMove}
+          style={styles.compactStars}
+        >
+          {STARS.map((star) => {
+            const iconName: 'star' | 'star-half' | 'star-border' =
+              value >= star
+                ? 'star'
+                : value >= star - 0.5
+                  ? 'star-half'
+                  : 'star-border';
+            const filled = value >= star - 0.5;
+
+            return (
+              <Pressable
+                key={star}
+                accessibilityRole="button"
+                accessibilityLabel={`${label} ${star} ${star === 1 ? 'star' : 'stars'}`}
+                accessibilityHint="Tap once for half star, tap again for full star, or drag across stars"
+                onPress={() => onChange(nextRatingOnStarTap(value, star))}
+                style={({ pressed }) => [
+                  styles.compactStarTouch,
+                  { opacity: pressed ? 0.65 : 1 },
+                ]}
+              >
+                <MaterialIcons
+                  name={iconName}
+                  size={28}
+                  color={filled ? colors.rating : colors.inkFaint}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View
+          style={[
+            styles.compactBadge,
+            { backgroundColor: colors.surfaceSubtle },
+          ]}
+        >
+          <ThemedText variant="rating" tone="rating">
+            {formatRating(value)} / 5.0
+          </ThemedText>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -169,5 +227,30 @@ const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  compactStars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    maxWidth: 210,
+    height: 40,
+  },
+  compactStarTouch: {
+    flex: 1,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+    borderRadius: radius.sm,
+    borderCurve: 'continuous',
   },
 });
