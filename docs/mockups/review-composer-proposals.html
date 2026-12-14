@@ -977,13 +977,14 @@
       close: '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
     };
 
+    let starUidCounter = 0;
     function renderStarSvg(fillMode, size = 24) {
       // fillMode: 'full' | 'half' | 'empty'
-      const uid = Math.random().toString(36).slice(2, 8);
       if (fillMode === 'full') {
         return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="var(--app-star)" stroke="var(--app-star)" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
       }
       if (fillMode === 'half') {
+        const uid = ++starUidCounter;
         return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" stroke="var(--app-star)" stroke-width="1.5"><defs><linearGradient id="hg-${uid}"><stop offset="50%" stop-color="var(--app-star)"/><stop offset="50%" stop-color="transparent"/></linearGradient></defs><polygon fill="url(#hg-${uid})" points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
       }
       return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="var(--app-ink-faint)" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
