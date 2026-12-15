@@ -15,9 +15,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CategoryPickerSheet } from '@/components/category-picker-sheet';
 import { OrderSourceSheet } from '@/components/order-source-sheet';
+import { PhotoPickerSheet } from '@/components/photo-picker-sheet';
 import { PlacePickerModal } from '@/components/place-picker-modal';
 import { RatingPicker } from '@/components/rating-picker';
 import { ThemedText } from '@/components/themed-text';
+import { Toast } from '@/components/toast';
 import {
   SYSTEM_ORDER_SOURCE_IDS,
   type CategoryFieldRecord,
@@ -100,7 +102,30 @@ export function ReviewComposerScreen({
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastTriggerKey, setToastTriggerKey] = useState(0);
+  const [invalidField, setInvalidField] = useState<
+    'place' | 'title' | 'category' | null
+  >(null);
+
+  const showErrorToast = useCallback(
+    (message: string, field: 'place' | 'title' | 'category' | null = null) => {
+      setInvalidField(field);
+      setToastMessage(message);
+      setToastTriggerKey((prev) => prev + 1);
+    },
+    [],
+  );
+
+  const clearValidationError = useCallback(
+    (field?: 'place' | 'title' | 'category') => {
+      setInvalidField((current) =>
+        !field || current === field ? null : current,
+      );
+      setToastMessage(null);
+    },
+    [],
+  );
 
   const [entryType, setEntryType] = useState<EntryType>(initialEntryType);
   const [categoriesTree, setCategoriesTree] = useState<CategoryNode[]>([]);
@@ -138,6 +163,11 @@ export function ReviewComposerScreen({
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [placePickerOpen, setPlacePickerOpen] = useState(false);
   const [orderSourceSheetOpen, setOrderSourceSheetOpen] = useState(false);
+  const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
+  const [pickingPhotos, setPickingPhotos] = useState(false);
+  const [photoErrorMessage, setPhotoErrorMessage] = useState<string | null>(
+    null,
+  );
 
   const isPlaceReview = entryType === 'place';
   const effectiveCategoryId = selectedSubId ?? selectedParentId;
@@ -222,16 +252,16 @@ export function ReviewComposerScreen({
             const matchedCat = tree.find(
               (c) => c.id === initialPlace.placeType,
             );
-            setSelectedParentId(matchedCat?.id ?? tree[0]?.id ?? null);
+            setSelectedParentId(matchedCat?.id ?? null);
             setSelectedSubId(null);
-          } else if (tree.length > 0) {
-            setSelectedParentId(tree[0].id);
+          } else {
+            setSelectedParentId(null);
             setSelectedSubId(null);
           }
         }
       } catch (err) {
         if (mounted) {
-          setErrorMessage(
+          showErrorToast(
             err instanceof Error ? err.message : 'Unable to initialize form',
           );
         }
@@ -243,7 +273,7 @@ export function ReviewComposerScreen({
     return () => {
       mounted = false;
     };
-  }, [db, reviewId, initialEntryType, initialPlaceId]);
+  }, [db, reviewId, initialEntryType, initialPlaceId, showErrorToast]);
 
   // Reload category tree when switching entryType in create mode
   const handleEntryTypeChange = useCallback(
@@ -253,7 +283,7 @@ export function ReviewComposerScreen({
       }
       setEntryType(nextType);
       setFieldAnswers({});
-      setErrorMessage(null);
+      clearValidationError();
       setCustomVisitTitleOpen(false);
 
       const tree = await db.categories.listTree(nextType);
@@ -268,21 +298,21 @@ export function ReviewComposerScreen({
         if (currentPlace?.placeType === 'online_store') {
           setSelectedPlaceId(null);
           setTitle('');
-          setSelectedParentId(tree[0]?.id ?? null);
+          setSelectedParentId(null);
         } else if (currentPlace) {
           setTitle(currentPlace.name);
           const matchedCat = tree.find((c) => c.id === currentPlace.placeType);
-          setSelectedParentId(matchedCat?.id ?? tree[0]?.id ?? null);
+          setSelectedParentId(matchedCat?.id ?? null);
         } else {
           setTitle('');
-          setSelectedParentId(tree[0]?.id ?? null);
+          setSelectedParentId(null);
         }
       } else {
-        setSelectedParentId(tree[0]?.id ?? null);
+        setSelectedParentId(null);
       }
       setSelectedSubId(null);
     },
-    [db, entryType, isEditing, places, selectedPlaceId],
+    [clearValidationError, db, entryType, isEditing, places, selectedPlaceId],
   );
 
   // Load effective dynamic fields whenever selected category changes
@@ -341,7 +371,9 @@ export function ReviewComposerScreen({
     ? activeSubNode
       ? `${activeParentNode.name} > ${activeSubNode.name}`
       : activeParentNode.name
-    : 'Select category';
+    : isPlaceReview
+      ? 'Select venue type'
+      : 'Select category';
 
   const detailsHeading = activeSubNode
     ? `${activeSubNode.name} Details`
@@ -416,7 +448,7 @@ export function ReviewComposerScreen({
   ]);
 
   const handleSelectPlace = (place: PlaceSummary | null) => {
-    setErrorMessage(null);
+    clearValidationError('place');
     if (!place) {
       setSelectedPlaceId(null);
       setSelectedParentReviewId(null);
@@ -444,6 +476,7 @@ export function ReviewComposerScreen({
         if (matchedCat) {
           setSelectedParentId(matchedCat.id);
           setSelectedSubId(null);
+          clearValidationError('category');
         }
       }
     } else if (
@@ -477,14 +510,25 @@ export function ReviewComposerScreen({
       setOrderSources(refreshed);
       setSelectedOrderSourceId(created.id);
     } catch (err) {
-      setErrorMessage(
+      showErrorToast(
         err instanceof Error ? err.message : 'Unable to add order source',
       );
     }
   };
 
+  const handleOpenPhotoSheet = () => {
+    setPhotoErrorMessage(null);
+    setPhotoSheetOpen(true);
+  };
+
   const handleAddPhotos = async (mode: 'library' | 'camera') => {
-    setErrorMessage(null);
+    if (pickingPhotos) {
+      return;
+    }
+    const startedEmpty = photos.length === 0;
+    setPickingPhotos(true);
+    setPhotoErrorMessage(null);
+    setToastMessage(null);
     try {
       const added = await pickAndSavePhotos(mode);
       if (added.length > 0) {
@@ -497,11 +541,17 @@ export function ReviewComposerScreen({
             sortOrder: prev.length + offset,
           })),
         ]);
+        if (startedEmpty) {
+          setPhotoSheetOpen(false);
+        }
       }
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to add photo',
-      );
+      const message =
+        err instanceof Error ? err.message : 'Unable to add photo';
+      setPhotoErrorMessage(message);
+      showErrorToast(message);
+    } finally {
+      setPickingPhotos(false);
     }
   };
 
@@ -517,7 +567,10 @@ export function ReviewComposerScreen({
 
   const handleSave = async () => {
     if (isPlaceReview && !selectedPlace) {
-      setErrorMessage('Please select or add a place for this review.');
+      showErrorToast(
+        'Please select or add a place for this review.',
+        'place',
+      );
       return;
     }
 
@@ -526,16 +579,21 @@ export function ReviewComposerScreen({
       : title.trim();
 
     if (!resolvedTitle) {
-      setErrorMessage('Please enter a food or drink name.');
+      showErrorToast('Please enter a food or drink name.', 'title');
       return;
     }
     if (!effectiveCategoryId) {
-      setErrorMessage('Please select a category.');
+      showErrorToast(
+        isPlaceReview
+          ? 'Please select a venue type.'
+          : 'Please select a category.',
+        'category',
+      );
       return;
     }
 
     setSaving(true);
-    setErrorMessage(null);
+    clearValidationError();
 
     try {
       const fieldValues = activeDynamicFields
@@ -600,7 +658,7 @@ export function ReviewComposerScreen({
 
       router.back();
     } catch (err) {
-      setErrorMessage(
+      showErrorToast(
         err instanceof Error ? err.message : 'Could not save review',
       );
     } finally {
@@ -608,58 +666,120 @@ export function ReviewComposerScreen({
     }
   };
 
-  const renderPhotoStrip = () => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.photoRow}
-    >
+  const renderPhotoControl = () => {
+    if (photos.length === 0) {
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add photos"
+          onPress={handleOpenPhotoSheet}
+          style={({ pressed }) => [
+            styles.addPhotoBox,
+            { borderColor: colors.inkFaint, opacity: pressed ? 0.78 : 1 },
+          ]}
+        >
+          <MaterialIcons
+            name="photo-library"
+            size={19}
+            color={colors.inkMuted}
+          />
+          <ThemedText variant="caption" tone="muted">
+            Photos
+          </ThemedText>
+        </Pressable>
+      );
+    }
+
+    const isStacked = photos.length > 1;
+    return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Add photos from library"
-        onPress={() => handleAddPhotos('library')}
-        style={[styles.addPhotoBox, { borderColor: colors.inkFaint }]}
+        accessibilityLabel={
+          photos.length === 1
+            ? 'Manage 1 photo'
+            : `Manage ${photos.length} photos`
+        }
+        onPress={handleOpenPhotoSheet}
+        style={({ pressed }) => [
+          styles.photoStackButton,
+          { opacity: pressed ? 0.82 : 1 },
+        ]}
       >
-        <MaterialIcons name="photo-library" size={19} color={colors.inkMuted} />
-        <ThemedText variant="caption" tone="muted">
-          Library
-        </ThemedText>
-      </Pressable>
+        {photos.length >= 3 ? (
+          <View
+            style={[
+              styles.photoStackCard,
+              styles.photoStackBackTwo,
+              {
+                backgroundColor: colors.surfaceSubtle,
+                borderColor: colors.surface,
+              },
+            ]}
+          >
+            <Image
+              source={{ uri: resolvePhotoUri(photos[2].relativePath) }}
+              style={styles.thumbImg}
+              contentFit="cover"
+            />
+          </View>
+        ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Take a photo with camera"
-        onPress={() => handleAddPhotos('camera')}
-        style={[styles.addPhotoBox, { borderColor: colors.inkFaint }]}
-      >
-        <MaterialIcons name="photo-camera" size={19} color={colors.inkMuted} />
-        <ThemedText variant="caption" tone="muted">
-          Camera
-        </ThemedText>
-      </Pressable>
+        {photos.length >= 2 ? (
+          <View
+            style={[
+              styles.photoStackCard,
+              styles.photoStackBackOne,
+              {
+                backgroundColor: colors.surfaceSubtle,
+                borderColor: colors.surface,
+              },
+            ]}
+          >
+            <Image
+              source={{ uri: resolvePhotoUri(photos[1].relativePath) }}
+              style={styles.thumbImg}
+              contentFit="cover"
+            />
+          </View>
+        ) : null}
 
-      {photos.map((photo, index) => (
         <View
-          key={`${photo.relativePath}-${index}`}
-          style={[styles.thumbWrap, { backgroundColor: colors.surfaceSubtle }]}
+          style={[
+            styles.photoStackCard,
+            isStacked ? styles.photoStackFront : styles.photoStackSingle,
+            {
+              backgroundColor: colors.surfaceSubtle,
+              borderColor: colors.surface,
+            },
+          ]}
         >
           <Image
-            source={{ uri: resolvePhotoUri(photo.relativePath) }}
+            source={{ uri: resolvePhotoUri(photos[0].relativePath) }}
             style={styles.thumbImg}
             contentFit="cover"
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Remove photo ${index + 1}`}
-            onPress={() => handleRemovePhoto(index)}
-            style={styles.removePhotoBtn}
-          >
-            <MaterialIcons name="close" size={14} color="#FFFFFF" />
-          </Pressable>
         </View>
-      ))}
-    </ScrollView>
-  );
+
+        <View
+          style={[
+            styles.photoCountBadge,
+            {
+              backgroundColor: colors.accent,
+              borderColor: colors.surface,
+            },
+          ]}
+        >
+          <ThemedText
+            variant="caption"
+            tone="accentForeground"
+            style={styles.photoCountBadgeText}
+          >
+            {String(photos.length)}
+          </ThemedText>
+        </View>
+      </Pressable>
+    );
+  };
 
   const renderDynamicField = (field: CategoryFieldRecord) => {
     const value = fieldAnswers[field.id] ?? '';
@@ -823,12 +943,11 @@ export function ReviewComposerScreen({
   };
 
   return (
-    <KeyboardAvoidingView
+    <View
       style={[
         styles.root,
         { backgroundColor: colors.background, paddingTop: insets.top },
       ]}
-      behavior="height"
     >
       {/* Top Bar */}
       <View style={[styles.topBar, { borderBottomColor: colors.divider }]}>
@@ -843,11 +962,7 @@ export function ReviewComposerScreen({
         </Pressable>
 
         <ThemedText variant="headline">
-          {isEditing
-            ? 'Edit Review'
-            : isPlaceReview
-              ? 'New Place Review'
-              : 'New Review'}
+          {isEditing ? 'Edit Review' : 'New Review'}
         </ThemedText>
 
         <Pressable
@@ -879,104 +994,84 @@ export function ReviewComposerScreen({
           <ActivityIndicator color={colors.inkMuted} />
         </View>
       ) : (
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: insets.bottom + spacing.xxl },
-          ]}
-        >
-          {errorMessage ? (
-            <View
-              style={[
-                styles.errorBanner,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.destructive,
-                },
-              ]}
-            >
-              <ThemedText variant="caption" tone="destructive" selectable>
-                {errorMessage}
-              </ThemedText>
-            </View>
-          ) : null}
-
+        <KeyboardAvoidingView style={styles.root} behavior="height">
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: insets.bottom + spacing.xxl },
+            ]}
+          >
           {/* Option A Entry Type Selector: separated pills with explicit "or" */}
           {!isEditing ? (
-            <View style={styles.entryTypeSection}>
-              <ThemedText variant="caption" tone="muted" style={styles.fieldLabel}>
-                What are you reviewing?
-              </ThemedText>
-              <View style={styles.entryTypeRow}>
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: !isPlaceReview }}
-                  onPress={() => handleEntryTypeChange('item')}
-                  style={[
-                    styles.entryTypePill,
-                    {
-                      backgroundColor: !isPlaceReview
-                        ? colors.accent
-                        : colors.surface,
-                      borderColor: !isPlaceReview
-                        ? colors.accent
-                        : colors.divider,
-                    },
-                  ]}
+            <View style={styles.entryTypeRow}>
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: !isPlaceReview }}
+                onPress={() => handleEntryTypeChange('item')}
+                style={[
+                  styles.entryTypePill,
+                  {
+                    backgroundColor: !isPlaceReview
+                      ? colors.accent
+                      : colors.surface,
+                    borderColor: !isPlaceReview
+                      ? colors.accent
+                      : colors.divider,
+                  },
+                ]}
+              >
+                <MaterialIcons
+                  name="restaurant"
+                  size={16}
+                  color={
+                    !isPlaceReview ? colors.accentForeground : colors.inkMuted
+                  }
+                />
+                <ThemedText
+                  variant="caption"
+                  tone={!isPlaceReview ? 'accentForeground' : 'muted'}
+                  style={styles.entryTypeLabel}
                 >
-                  <MaterialIcons
-                    name="restaurant"
-                    size={16}
-                    color={
-                      !isPlaceReview ? colors.accentForeground : colors.inkMuted
-                    }
-                  />
-                  <ThemedText
-                    variant="caption"
-                    tone={!isPlaceReview ? 'accentForeground' : 'muted'}
-                    style={styles.entryTypeLabel}
-                  >
-                    Food / Drink
-                  </ThemedText>
-                </Pressable>
-
-                <ThemedText variant="caption" tone="faint" style={styles.orText}>
-                  or
+                  Food / Drink
                 </ThemedText>
+              </Pressable>
 
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: isPlaceReview }}
-                  onPress={() => handleEntryTypeChange('place')}
-                  style={[
-                    styles.entryTypePill,
-                    {
-                      backgroundColor: isPlaceReview
-                        ? colors.accent
-                        : colors.surface,
-                      borderColor: isPlaceReview
-                        ? colors.accent
-                        : colors.divider,
-                    },
-                  ]}
+              <ThemedText variant="caption" tone="faint" style={styles.orText}>
+                or
+              </ThemedText>
+
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isPlaceReview }}
+                onPress={() => handleEntryTypeChange('place')}
+                style={[
+                  styles.entryTypePill,
+                  {
+                    backgroundColor: isPlaceReview
+                      ? colors.accent
+                      : colors.surface,
+                    borderColor: isPlaceReview
+                      ? colors.accent
+                      : colors.divider,
+                  },
+                ]}
+              >
+                <MaterialIcons
+                  name="storefront"
+                  size={16}
+                  color={
+                    isPlaceReview ? colors.accentForeground : colors.inkMuted
+                  }
+                />
+                <ThemedText
+                  variant="caption"
+                  tone={isPlaceReview ? 'accentForeground' : 'muted'}
+                  style={styles.entryTypeLabel}
                 >
-                  <MaterialIcons
-                    name="storefront"
-                    size={16}
-                    color={
-                      isPlaceReview ? colors.accentForeground : colors.inkMuted
-                    }
-                  />
-                  <ThemedText
-                    variant="caption"
-                    tone={isPlaceReview ? 'accentForeground' : 'muted'}
-                    style={styles.entryTypeLabel}
-                  >
-                    Place
-                  </ThemedText>
-                </Pressable>
-              </View>
+                  Place
+                </ThemedText>
+              </Pressable>
             </View>
           ) : null}
 
@@ -1015,41 +1110,14 @@ export function ReviewComposerScreen({
             ]}
           >
             {isPlaceReview ? (
-              <>
-                {/* Mandatory Place selector in Tier 1 */}
-                <View style={styles.placePrimaryGroup}>
-                  <View style={styles.sectionHeaderRow}>
-                    <View style={styles.requiredLabelRow}>
-                      <ThemedText
-                        variant="caption"
-                        tone="muted"
-                        style={styles.fieldLabel}
-                      >
-                        Place
-                      </ThemedText>
-                      <ThemedText variant="caption" tone="destructive">
-                        *
-                      </ThemedText>
-                    </View>
-                    {selectedPlace ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => setPlacePickerOpen(true)}
-                      >
-                        <ThemedText
-                          variant="caption"
-                          tone="muted"
-                          style={styles.fieldLabel}
-                        >
-                          Change
-                        </ThemedText>
-                      </Pressable>
-                    ) : null}
-                  </View>
+              <View style={styles.placePrimaryGroup}>
+                {/* Primary Row: Photos on the left, mandatory Place picker on the right */}
+                <View style={styles.primaryRow}>
+                  {renderPhotoControl()}
 
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Search or add a place"
+                    accessibilityLabel="Where did you go?"
                     onPress={() => setPlacePickerOpen(true)}
                     style={({ pressed }) => [
                       styles.placeSelectorCard,
@@ -1058,7 +1126,7 @@ export function ReviewComposerScreen({
                           ? colors.surfaceSubtle
                           : colors.background,
                         borderColor:
-                          errorMessage && !selectedPlace
+                          invalidField === 'place' && !selectedPlace
                             ? colors.destructive
                             : colors.divider,
                         opacity: pressed ? 0.78 : 1,
@@ -1085,8 +1153,12 @@ export function ReviewComposerScreen({
                           </ThemedText>
                         </>
                       ) : (
-                        <ThemedText variant="body" tone="faint">
-                          Search or add a place...
+                        <ThemedText
+                          variant="body"
+                          tone="faint"
+                          numberOfLines={1}
+                        >
+                          Where did you go?
                         </ThemedText>
                       )}
                     </View>
@@ -1096,69 +1168,69 @@ export function ReviewComposerScreen({
                       color={colors.inkFaint}
                     />
                   </Pressable>
-
-                  {/* Optional visit title override once a place is chosen */}
-                  {selectedPlace ? (
-                    customVisitTitleOpen ? (
-                      <View style={styles.visitTitleBox}>
-                        <View style={styles.sectionHeaderRow}>
-                          <ThemedText variant="caption" tone="muted">
-                            Visit title (optional)
-                          </ThemedText>
-                          <Pressable
-                            accessibilityRole="button"
-                            onPress={() => {
-                              setTitle(selectedPlace.name);
-                              setCustomVisitTitleOpen(false);
-                            }}
-                          >
-                            <ThemedText variant="caption" tone="faint">
-                              Reset
-                            </ThemedText>
-                          </Pressable>
-                        </View>
-                        <TextInput
-                          value={title}
-                          onChangeText={(next) => {
-                            setTitle(next);
-                            if (errorMessage) setErrorMessage(null);
-                          }}
-                          placeholder="e.g. Friday dinner with friends"
-                          placeholderTextColor={colors.inkFaint}
-                          style={[
-                            styles.compactInput,
-                            {
-                              backgroundColor: colors.background,
-                              borderColor: colors.divider,
-                              color: colors.ink,
-                            },
-                          ]}
-                        />
-                      </View>
-                    ) : (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => setCustomVisitTitleOpen(true)}
-                        style={styles.customTitleTrigger}
-                      >
-                        <MaterialIcons
-                          name="edit"
-                          size={14}
-                          color={colors.inkFaint}
-                        />
-                        <ThemedText variant="caption" tone="faint">
-                          Customize visit title (defaults to place name)
-                        </ThemedText>
-                      </Pressable>
-                    )
-                  ) : null}
                 </View>
 
-                {renderPhotoStrip()}
-              </>
+                {/* Optional visit title override once a place is chosen */}
+                {selectedPlace ? (
+                  customVisitTitleOpen ? (
+                    <View style={styles.visitTitleBox}>
+                      <View style={styles.sectionHeaderRow}>
+                        <ThemedText variant="caption" tone="muted">
+                          Visit title (optional)
+                        </ThemedText>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => {
+                            setTitle(selectedPlace.name);
+                            setCustomVisitTitleOpen(false);
+                          }}
+                        >
+                          <ThemedText variant="caption" tone="faint">
+                            Reset
+                          </ThemedText>
+                        </Pressable>
+                      </View>
+                      <TextInput
+                        value={title}
+                        onChangeText={(next) => {
+                          setTitle(next);
+                          if (invalidField === 'title' || toastMessage) {
+                            clearValidationError('title');
+                          }
+                        }}
+                        placeholder="e.g. Friday dinner with friends"
+                        placeholderTextColor={colors.inkFaint}
+                        style={[
+                          styles.compactInput,
+                          {
+                            backgroundColor: colors.background,
+                            borderColor: colors.divider,
+                            color: colors.ink,
+                          },
+                        ]}
+                      />
+                    </View>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setCustomVisitTitleOpen(true)}
+                      style={styles.customTitleTrigger}
+                    >
+                      <MaterialIcons
+                        name="edit"
+                        size={14}
+                        color={colors.inkFaint}
+                      />
+                      <ThemedText variant="caption" tone="faint">
+                        Customize visit title (defaults to place name)
+                      </ThemedText>
+                    </Pressable>
+                  )
+                ) : null}
+              </View>
             ) : (
-              <>
-                {renderPhotoStrip()}
+              <View style={styles.primaryRow}>
+                {renderPhotoControl()}
 
                 {/* Hero Food / Drink Name Input */}
                 <View
@@ -1166,7 +1238,7 @@ export function ReviewComposerScreen({
                     styles.heroTitleWrap,
                     {
                       borderBottomColor:
-                        errorMessage && !title.trim()
+                        invalidField === 'title' && !title.trim()
                           ? colors.destructive
                           : colors.divider,
                     },
@@ -1176,8 +1248,8 @@ export function ReviewComposerScreen({
                     value={title}
                     onChangeText={(next) => {
                       setTitle(next);
-                      if (errorMessage && next.trim()) {
-                        setErrorMessage(null);
+                      if (next.trim() && (invalidField === 'title' || toastMessage)) {
+                        clearValidationError('title');
                       }
                     }}
                     placeholder="What did you have?"
@@ -1185,7 +1257,7 @@ export function ReviewComposerScreen({
                     style={[styles.heroTitleInput, { color: colors.ink }]}
                   />
                 </View>
-              </>
+              </View>
             )}
 
             {/* Compact Inline Half-Star Rating */}
@@ -1202,6 +1274,10 @@ export function ReviewComposerScreen({
                 styles.categoryRow,
                 {
                   backgroundColor: colors.surfaceSubtle,
+                  borderColor:
+                    invalidField === 'category' && !effectiveCategoryId
+                      ? colors.destructive
+                      : 'transparent',
                   opacity: pressed ? 0.8 : 1,
                 },
               ]}
@@ -1212,14 +1288,20 @@ export function ReviewComposerScreen({
                   size={17}
                   color={colors.inkMuted}
                 />
-                <ThemedText variant="caption" tone="muted">
-                  {isPlaceReview ? 'Venue type' : 'Category'}
-                </ThemedText>
+                <View style={styles.requiredLabelRow}>
+                  <ThemedText variant="caption" tone="muted">
+                    {isPlaceReview ? 'Venue type' : 'Category'}
+                  </ThemedText>
+                  <ThemedText variant="caption" tone="destructive">
+                    *
+                  </ThemedText>
+                </View>
               </View>
               <View style={styles.categoryRowRight}>
                 <ThemedText
                   variant="caption"
-                  style={styles.categoryValue}
+                  tone={activeParentNode ? 'primary' : 'faint'}
+                  style={activeParentNode ? styles.categoryValue : undefined}
                   numberOfLines={1}
                 >
                   {categoryTrail}
@@ -1263,9 +1345,7 @@ export function ReviewComposerScreen({
                 tone="faint"
                 style={styles.optionalOverline}
               >
-                {isPlaceReview
-                  ? 'Optional Details'
-                  : 'Optional Context & Details'}
+                Optional Details
               </ThemedText>
 
               {/* Collapsible Where & How (Food / Drink reviews only) */}
@@ -1579,7 +1659,15 @@ export function ReviewComposerScreen({
             </View>
           ) : null}
         </ScrollView>
+        </KeyboardAvoidingView>
       )}
+
+      <Toast
+        message={toastMessage}
+        triggerKey={toastTriggerKey}
+        bottomInset={insets.bottom}
+        onDismiss={() => setToastMessage(null)}
+      />
 
       <CategoryPickerSheet
         visible={categorySheetOpen}
@@ -1590,8 +1678,19 @@ export function ReviewComposerScreen({
         onSelect={(parentId, subId) => {
           setSelectedParentId(parentId);
           setSelectedSubId(subId);
+          clearValidationError('category');
         }}
         onClose={() => setCategorySheetOpen(false)}
+      />
+
+      <PhotoPickerSheet
+        visible={photoSheetOpen}
+        photos={photos}
+        busy={pickingPhotos}
+        errorMessage={photoErrorMessage}
+        onAddPhotos={handleAddPhotos}
+        onRemovePhoto={handleRemovePhoto}
+        onClose={() => setPhotoSheetOpen(false)}
       />
 
       <PlacePickerModal
@@ -1612,7 +1711,7 @@ export function ReviewComposerScreen({
         onCreateOrderSource={handleCreateOrderSource}
         onClose={() => setOrderSourceSheetOpen(false)}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -1646,15 +1745,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screen,
     paddingTop: spacing.base,
     gap: spacing.base,
-  },
-  errorBanner: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    padding: spacing.md,
-  },
-  entryTypeSection: {
-    gap: spacing.xs + 2,
   },
   entryTypeRow: {
     flexDirection: 'row',
@@ -1697,6 +1787,11 @@ const styles = StyleSheet.create({
     padding: spacing.base,
     gap: spacing.md + 2,
   },
+  primaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
   placePrimaryGroup: {
     gap: spacing.sm,
   },
@@ -1706,14 +1801,17 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   placeSelectorCard: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm + 2,
+    minHeight: 62,
     borderWidth: 1,
     borderRadius: radius.md,
     borderCurve: 'continuous',
     paddingHorizontal: spacing.md,
-    paddingVertical: 12,
+    paddingVertical: 10,
   },
   placeSelectorTextCol: {
     flex: 1,
@@ -1731,11 +1829,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingTop: 2,
   },
-  photoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   addPhotoBox: {
     width: 62,
     height: 62,
@@ -1746,37 +1839,85 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
+    flexShrink: 0,
   },
-  thumbWrap: {
+  photoStackButton: {
     width: 62,
     height: 62,
+    position: 'relative',
+    flexShrink: 0,
+  },
+  photoStackCard: {
+    position: 'absolute',
     borderRadius: radius.md,
     borderCurve: 'continuous',
+    borderWidth: 1.5,
     overflow: 'hidden',
+  },
+  photoStackSingle: {
+    top: 0,
+    left: 0,
+    width: 62,
+    height: 62,
+    zIndex: 3,
+  },
+  photoStackFront: {
+    left: 0,
+    bottom: 0,
+    width: 56,
+    height: 56,
+    zIndex: 3,
+  },
+  photoStackBackOne: {
+    right: 0,
+    top: 2,
+    width: 54,
+    height: 54,
+    transform: [{ rotate: '6deg' }],
+    opacity: 0.92,
+    zIndex: 2,
+  },
+  photoStackBackTwo: {
+    left: 4,
+    top: 0,
+    width: 52,
+    height: 52,
+    transform: [{ rotate: '-6deg' }],
+    opacity: 0.78,
+    zIndex: 1,
   },
   thumbImg: {
     width: '100%',
     height: '100%',
   },
-  removePhotoBtn: {
+  photoCountBadge: {
     position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    top: -6,
+    right: -6,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 5,
+    borderRadius: radius.full,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 4,
+  },
+  photoCountBadgeText: {
+    fontSize: 11,
+    lineHeight: 13,
+    fontWeight: '700',
   },
   heroTitleWrap: {
+    flex: 1,
+    minWidth: 0,
     borderBottomWidth: 1,
-    paddingBottom: spacing.sm,
+    paddingBottom: 2,
   },
   heroTitleInput: {
     fontSize: 17,
     fontWeight: '600',
-    paddingVertical: 2,
+    paddingVertical: 0,
   },
   categoryRow: {
     flexDirection: 'row',
@@ -1785,6 +1926,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
+    borderWidth: 1,
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
